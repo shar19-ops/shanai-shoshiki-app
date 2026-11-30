@@ -13,6 +13,10 @@ FORM_DEFS['04'] = {
   blocks: [
     // 入力画面だけの注意書き（印刷には出ない。2026-11-25 ユーザー指定）
     { type: 'custom', render: ({ h }) => h('div', { class: 'no-print scr-note' }, '通勤用定期券購入依頼は「', h('a', { href: 'form.html?id=53', target: '_blank', title: '共-01 通勤用定期券購入申請書を新しいタブで開きます' }, '共-01　通勤用定期券購入申請書'), '」で申請してください。') },
+    // 上段：工番・件名（2026-11-30 ユーザー指定）。長い件名は小さく → 2段に
+    { type: 'grid', rows: [
+      [{ label: '工　番', key: 'koban', span: 9, maxlength: 12, fit: true }, { label: '件　名', key: 'subject', type: 'textarea', plain: true, lines: 1, fit2: true, maxlength: 30, placeholder: '30文字以内', span: 15, lw: 3 }],
+    ] },
     {
       type: 'table', key: 'items', rows: 15,
       columns: [
