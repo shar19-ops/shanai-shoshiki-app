@@ -135,7 +135,8 @@
         { type: 'col', items: [{ type: 'grid', dense: true, rows: [
           [{ label: '件　名', key: 'subject', type: 'textarea', plain: true, lines: 1, fit2: true, span: 15, lw: 3 }, { label: '事業所', key: 'office', type: 'select', options: LISTS.officeCodes, span: 9, lw: 3 }],
           [{ label: '契約先', key: 'keiyaku', span: 15, lw: 3, fit: true }, { label: '工　番', key: 'koban', maxlength: 12, fit: true, span: 9, lw: 3 }],
-          [{ label: '契約金額', key: 'keiyakuGaku', type: 'money', unit: '円', span: 15, lw: 3 }, { label: '営業担当', key: 'eigyo', span: 9, lw: 3, fit: true }],
+          // 契約金額は推定金額・決定金額と同じ幅（9）にして、金額の縦列をそろえる（右の6は空き。2026-11-30 ユーザー指定）
+          [{ label: '契約金額', key: 'keiyakuGaku', type: 'money', unit: '円', span: 9, lw: 3 }, { span: 6 }, { label: '営業担当', key: 'eigyo', span: 9, lw: 3, fit: true }],
           [{ label: '推定金額', key: 'suitei', type: 'money', unit: '円', span: 9, lw: 3 },
             { label: '粗利', key: 'arari1', type: 'calc', unit: '％', dec: 1, showZero: true, span: 6, lw: 2, calc: (n) => arari(n('keiyakuGaku'), n('suitei')) },
             { label: '工事担当', key: 'koji', span: 9, lw: 3, fit: true }],
