@@ -100,7 +100,7 @@
         tr.append(td);
       });
       // 備考：長いほど文字を小さく。下限を 5.5pt → 4pt に（全角 約25字 → 約33字まで入る。2026-11-30 ユーザー指定）
-      tr.append(h('td', null, field({ key: `${key}.note`, placeholder: it && it[3] ? it[3] : '', fit: true, fitMin: 4 })));
+      tr.append(h('td', null, field({ key: `${key}.note`, placeholder: it && it[3] ? it[3] : '', fit: true, fitMin: 4, fitPh: true })));
       return tr;
     };
     const subRow = (p, label, calcOf) => h('tr', { class: 'jk-subrow' }, h('td', { class: 'jk-code' }), nameCell(label), h('td'),
