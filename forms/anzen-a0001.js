@@ -154,7 +154,8 @@
       ] },
       { type: 'custom', render },
       { type: 'notes', items: ['※ 判定欄には良い：○　悪い：×をつける。×の付いた項目については「検査指摘事項・確認書（本-品質-A0020）」に指摘事項を詳しく記録し、作業所長に交付、コピーを本書に添付回送する。該当しない項目は／を記入'] },
-      { type: 'free', label: '所　見', key: 'shoken', lines: 2, grow: true },
+      // 所見も作業内容と同じく、罫線の切り替えなし・長文は欄に収まるまで文字を小さく（2026-11-30 ユーザー指定）
+      { type: 'free', label: '所　見', key: 'shoken', lines: 2, grow: true, plain: true, lineToggle: false, fitBox: true },
     ],
   };
 })();

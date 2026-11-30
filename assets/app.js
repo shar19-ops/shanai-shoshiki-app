@@ -310,12 +310,15 @@
         const ta = el;
         ta.classList.add('fit-box');
         const fit = () => {
-          ta.style.fontSize = ''; ta.style.lineHeight = '';
-          if (!ta.value || !ta.clientHeight) return;
-          if (ta.scrollHeight <= ta.clientHeight + 1) return; // 入りきるならそのまま
+          ta.style.fontSize = ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
+          const H = ta.clientHeight; // 元の文字の大きさでの欄の高さ
+          if (!ta.value || !H) return;
+          if (ta.scrollHeight <= H + 1) return; // 入りきるならそのまま
+          // 高さが文字の大きさで決まる欄（所見などの grow）は、文字を小さくすると欄も縮んでしまうので、元の高さを下限に
+          ta.style.minHeight = H + 'px';
           let pt = parseFloat(getComputedStyle(ta).fontSize) * 0.75; // px → pt
           ta.style.lineHeight = '1.25';
-          while (ta.scrollHeight > ta.clientHeight + 1 && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
+          while (ta.scrollHeight > H + 1 && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
           ta.scrollTop = 0;
         };
         ta.addEventListener('input', fit);
@@ -1017,7 +1020,7 @@
     const def = b.plain ?? true;
     const canToggle = b.lineToggle !== false;
     const isPlain = () => (canToggle ? linePlain(b.key, def) : def);
-    const el = b.rich ? richField(b) : field({ key: b.key, type: 'textarea', lines, placeholder: b.placeholder });
+    const el = b.rich ? richField(b) : field({ key: b.key, type: 'textarea', lines, placeholder: b.placeholder, fitBox: b.fitBox }); // fitBox：長文は小さく（A0001 の所見）
     if (!b.rich) {
       el.classList.add('lt');
       el.style.height = b.grow ? '' : `calc(${lines} * 7mm + 2mm)`;
