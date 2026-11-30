@@ -229,10 +229,15 @@
     return h('div', { class: 'b4-head' },
       h('table', { class: 'grid b4-vendor' }, h('tbody', null, h('tr', null, h('th', null, '業 者 名'), h('td', { class: 'b4-vname' }, field({ key: pk(vn, 'gyosha') })),
         h('td', { class: 'b4-dono' }, '殿')))),
-      vn === total ? h('div', { class: 'b4-pages no-print' },
-        h('button', { type: 'button', onclick: () => add(false) }, '＋ 業者を追加'),
-        h('button', { type: 'button', onclick: () => add(true), title: '○✕と見積の欄を前の業者からコピー（業者名は空欄）' }, '＋ コピーして追加'),
-        total > 1 ? h('button', { type: 'button', onclick: del }, `${total}社目を削除`) : null) : null,
+      // 業者名の右：何社目か（画面だけ。印刷の見出しには出さない。2026-11-30 ユーザー指定）と、最後の業者のページだけ追加・削除のボタンと説明
+      h('div', { class: 'b4-side no-print' },
+        h('div', { class: 'b4-pages' },
+          h('span', { class: 'b4-vno' }, `${vn}社目`),
+          ...(vn === total ? [
+            h('button', { type: 'button', onclick: () => add(false) }, '＋ 業者を追加'),
+            h('button', { type: 'button', onclick: () => add(true), title: '○✕と見積の欄を前の業者からコピー（業者名は空欄）' }, '＋ コピーして追加'),
+            total > 1 ? h('button', { type: 'button', onclick: del }, `${total}社目を削除`) : null] : [])),
+        vn === total ? h('div', { class: 'b4-add-note' }, '同じ件名で複数の業者に発行するときは、このボタンで業者ごとの帳票を追加できます。') : null),
       dateCheck(vn).render({ h, values }));
   } });
 
