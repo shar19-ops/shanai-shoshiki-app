@@ -365,9 +365,15 @@
           if (!input.clientWidth) { done = null; return; } // 見えていない欄（隠れたページなど）は次の機会に
           done = input.value;
           if (input.style.fontSize) input.style.fontSize = '';
-          if (!input.value || input.scrollWidth <= input.clientWidth + 1) return; // 入りきるならそのまま
-          let pt = parseFloat(getComputedStyle(input).fontSize) * 0.75; // px → pt
-          while (input.scrollWidth > input.clientWidth + 1 && pt > (f.fitMin || 5.5)) { pt -= 0.25; input.style.fontSize = pt + 'pt'; } // fitMin：下限を変える（狭い日付欄など）
+          // fitPh：空欄のときは案内文（placeholder）が入りきるように小さくする（印刷にも出す案内文。工-13 の備考。2026-11-30 ユーザー指定）
+          //   測るあいだだけ value に案内文を入れ、すぐ空に戻す（input イベントは起きないので保存されない）
+          const ph = !input.value && f.fitPh && input.placeholder;
+          if (ph) input.value = input.placeholder;
+          if (input.value && input.scrollWidth > input.clientWidth + 1) { // 入りきるならそのまま
+            let pt = parseFloat(getComputedStyle(input).fontSize) * 0.75; // px → pt
+            while (input.scrollWidth > input.clientWidth + 1 && pt > (f.fitMin || 5.5)) { pt -= 0.25; input.style.fontSize = pt + 'pt'; } // fitMin：下限を変える（狭い日付欄など）
+          }
+          if (ph) { input.value = ''; input.scrollLeft = 0; }
         };
         input.addEventListener('input', () => fit(true));
         input.addEventListener('blur', () => { input.scrollLeft = 0; fit(true); });
