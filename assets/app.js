@@ -357,7 +357,8 @@
       return h('div', { class: 'cell-wrap' },
         f.prefix ? h('span', { class: 'unit' }, f.prefix) : null, ...parts,
         // unitInkan：「印」の位置に本人欄と同じ苗字の三文判風の認印（本人欄の印と一緒に押される。本-安全-A0001 の検査者＝発行者。修正指示書）
-        f.unit ? (f.unitInkan ? h('span', { class: 'unit self-inkan', title: 'クリックで押印', onclick: clickSelfStamp }, f.unit) : h('span', { class: 'unit' }, f.unit)) : null);
+        f.unit ? (f.unitInkan ? h('span', { class: 'unit self-inkan', title: 'クリックで押印', onclick: clickSelfStamp }, f.unit)
+          : f.nameInkan ? nameInkan(key, f) : h('span', { class: 'unit' }, f.unit)) : null);
     }
     return parts.length > 1 ? h('div', { style: 'height:100%' }, ...parts) : el;
   }
@@ -455,7 +456,23 @@
       if (!svg && el.dataset.roles) el.prepend(h('div', { class: 'sb-roles' }, ...el.dataset.roles.split('\n').flatMap((r, i) => (i ? [h('br'), r] : [r]))));
     });
     const inkan = p ? DateStamp.inkan({ name: p.sei, color: 'red' }) : '';
-    document.querySelectorAll('.self-inkan').forEach((el) => { el.innerHTML = '印' + inkan; el.classList.toggle('on', !!inkan); });
+    document.querySelectorAll('.self-inkan:not(.name-inkan)').forEach((el) => { el.innerHTML = '印' + inkan; el.classList.toggle('on', !!inkan); });
+  }
+  // nameInkan：「印」の位置に、その欄の人の苗字で三文判風の認印（本人欄とは別の人。本-安全-A0001 の作業所長名。2026-11-30 ユーザー指定）
+  //   クリックで苗字を確かめて押す（欄の名前の空白の前を苗字の候補に）。押してあればクリックで取り消し。苗字は key + 'Inkan' に保存
+  function nameInkan(key, f) {
+    const k = f.nameInkan === true ? key + 'Inkan' : f.nameInkan;
+    const el = h('span', { class: 'unit self-inkan name-inkan', title: 'クリックで押印' });
+    const draw = () => { const sei = String(values[k] || ''); el.innerHTML = '印' + (sei ? DateStamp.inkan({ name: sei, color: 'red' }) : ''); el.classList.toggle('on', !!sei); };
+    el.addEventListener('click', () => {
+      const cur = String(values[k] || '');
+      if (cur) { if (confirm(`「${cur}」の印を取り消しますか？`)) { setVal(k, ''); draw(); } return; }
+      const guess = String(values[key] || '').trim().split(/[\s　]+/)[0].slice(0, 4);
+      const sei = (prompt(`${f.label || ''}の印に入れる苗字（4文字まで）`, guess) || '').trim().slice(0, 4);
+      if (sei) { setVal(k, sei); draw(); }
+    });
+    draw();
+    return el;
   }
   // 本人欄のクリック：押してあれば取り消しの確認、まだなら押す（苗字が未設定なら先に押印設定を開き、閉じたら押す）
   function clickSelfStamp() {
