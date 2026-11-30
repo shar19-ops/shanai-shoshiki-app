@@ -166,7 +166,7 @@
           [{ label: '件　名', key: 'subject', lw: 1, span: 4 }],
           [{ label: '発 注 者\n（施主）', key: 'hatchu', lw: 1, span: 2 }, { label: '契 約 先\n（元請）', key: 'keiyaku', lw: 1, span: 2 }],
           [{ label: '契約金額', key: 'kingaku', type: 'money', unit: '千円', lw: 1, span: 2 }, { label: '粗利率', key: 'arari', type: 'number', unit: '％', dec: 1, lw: 1, span: 2 }],
-          [{ label: '出席者', key: 'shusseki', type: 'textarea', lines: 2, lw: 1, span: 4 }],
+          [{ label: '出席者', key: 'shusseki', type: 'textarea', lines: 2, plain: true, fitBox: true, lw: 1, span: 4 }], // 罫線の切り替えなし、長文は欄に収まるまで文字を小さく（2026-11-30 ユーザー指定）
         ] },
       ],
       blocks: [
