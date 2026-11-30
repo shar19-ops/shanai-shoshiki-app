@@ -120,7 +120,7 @@
         [{ label: '工　番', key: 'koban', lw: 1, span: 2, maxlength: 12 }],
         [{ label: '件　名', key: 'subject', lw: 1, span: 2 }],
         [{ label: '施工部署', key: 'sekoDept', lw: 1, span: 2 }],
-        [{ label: '作業所長名', key: 'shocho', lw: 1, span: 2, unit: '印' }],
+        [{ label: '作業所長名', key: 'shocho', lw: 1, span: 2, unit: '印', nameInkan: true }], // 印は作業所長の苗字の認印（クリックで押す。2026-11-30 ユーザー指定）
         [{ label: '検査部署', key: 'kensaDept', lw: 1, span: 2 }],
         [{ label: '検査者名', key: 'kensasha', lw: 1, span: 2, unit: '印', unitInkan: true }], // 印は発行者と同じ苗字の認印（修正指示書）
       ] },
@@ -149,11 +149,13 @@
           { key: 'nKyoryoku', prefix: '協力会社', unit: '名', type: 'number', span: 4 },
           { label: '元方責任者', key: 'motokataSekinin', span: 12 }],
         [{ label: '協力会社', key: 'kyo1', prefix: '1次', span: 10 }, { key: 'kyo2', prefix: '2次', span: 7 }, { key: 'kyo3', prefix: '3次', span: 7 }],
-        [{ label: '検査時の\n作業内容', key: 'sagyo', type: 'textarea', lines: 2, span: 24 }],
+        // 罫線の切り替えなし、長い文章は欄に収まるまで文字を小さく（印刷で切れていた。2026-11-30 ユーザー指定）
+        [{ label: '検査時の\n作業内容', key: 'sagyo', type: 'textarea', lines: 2, plain: true, fitBox: true, span: 24 }],
       ] },
       { type: 'custom', render },
       { type: 'notes', items: ['※ 判定欄には良い：○　悪い：×をつける。×の付いた項目については「検査指摘事項・確認書（本-品質-A0020）」に指摘事項を詳しく記録し、作業所長に交付、コピーを本書に添付回送する。該当しない項目は／を記入'] },
-      { type: 'free', label: '所　見', key: 'shoken', lines: 2, grow: true },
+      // 所見も作業内容と同じく、罫線の切り替えなし・長文は欄に収まるまで文字を小さく（2026-11-30 ユーザー指定）
+      { type: 'free', label: '所　見', key: 'shoken', lines: 2, grow: true, plain: true, lineToggle: false, fitBox: true },
     ],
   };
 })();

@@ -262,7 +262,7 @@
       const lines = f.lines || 4;
       el = h('textarea', {
         class: 'inp' + (f.plain ? ' plain' : '') + (f.align === 'center' ? ' center' : ''), rows: lines,
-        style: f.plain ? '' : `height:calc(${lines} * 7mm + 2mm)`,
+        style: f.plain && !f.fitBox ? '' : `height:calc(${lines} * 7mm + 2mm)`,
         placeholder: f.placeholder || '',
         maxlength: f.maxlength || null, // 文字数の上限（工-11 の件名など）
         oninput: (e) => setVal(key, e.target.value),
@@ -303,6 +303,29 @@
         ta.addEventListener('blur', () => { ta.scrollLeft = 0; fit(); });
         calcs.push(() => requestAnimationFrame(fit)); // 開いたとき・貼り付けやコピーで値が変わったとき
         requestAnimationFrame(fit);
+      }
+      // fitBox：複数行の欄で、長い文章は欄の高さに収まるまで文字を小さくする（下限 4pt。印刷で切れないように。
+      //   罫線なし（plain: true と一緒に使う）。本-安全-A0001 の検査時の作業内容。2026-11-30 ユーザー指定）
+      if (f.fitBox) {
+        const ta = el;
+        ta.classList.add('fit-box');
+        const fit = () => {
+          ta.style.fontSize = ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
+          const H = ta.clientHeight; // 元の文字の大きさでの欄の高さ
+          if (!ta.value || !H) return;
+          if (ta.scrollHeight <= H + 1) return; // 入りきるならそのまま
+          // 高さが文字の大きさで決まる欄（所見などの grow）は、文字を小さくすると欄も縮んでしまうので、元の高さを下限に
+          ta.style.minHeight = H + 'px';
+          let pt = parseFloat(getComputedStyle(ta).fontSize) * 0.75; // px → pt
+          ta.style.lineHeight = '1.25';
+          while (ta.scrollHeight > H + 1 && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
+          ta.scrollTop = 0;
+        };
+        ta.addEventListener('input', fit);
+        ta.addEventListener('blur', fit);
+        calcs.push(() => requestAnimationFrame(fit));
+        requestAnimationFrame(fit);
+        if (document.fonts) document.fonts.ready.then(fit);
       }
     } else if (type === 'calc') {
       el = h('input', { class: 'inp calc' + (f.align === 'left' ? '' : ' num'), readonly: true, tabindex: -1 });
@@ -357,7 +380,8 @@
       return h('div', { class: 'cell-wrap' },
         f.prefix ? h('span', { class: 'unit' }, f.prefix) : null, ...parts,
         // unitInkan：「印」の位置に本人欄と同じ苗字の三文判風の認印（本人欄の印と一緒に押される。本-安全-A0001 の検査者＝発行者。修正指示書）
-        f.unit ? (f.unitInkan ? h('span', { class: 'unit self-inkan', title: 'クリックで押印', onclick: clickSelfStamp }, f.unit) : h('span', { class: 'unit' }, f.unit)) : null);
+        f.unit ? (f.unitInkan ? h('span', { class: 'unit self-inkan', title: 'クリックで押印', onclick: clickSelfStamp }, f.unit)
+          : f.nameInkan ? nameInkan(key, f) : h('span', { class: 'unit' }, f.unit)) : null);
     }
     return parts.length > 1 ? h('div', { style: 'height:100%' }, ...parts) : el;
   }
@@ -455,7 +479,23 @@
       if (!svg && el.dataset.roles) el.prepend(h('div', { class: 'sb-roles' }, ...el.dataset.roles.split('\n').flatMap((r, i) => (i ? [h('br'), r] : [r]))));
     });
     const inkan = p ? DateStamp.inkan({ name: p.sei, color: 'red' }) : '';
-    document.querySelectorAll('.self-inkan').forEach((el) => { el.innerHTML = '印' + inkan; el.classList.toggle('on', !!inkan); });
+    document.querySelectorAll('.self-inkan:not(.name-inkan)').forEach((el) => { el.innerHTML = '印' + inkan; el.classList.toggle('on', !!inkan); });
+  }
+  // nameInkan：「印」の位置に、その欄の人の苗字で三文判風の認印（本人欄とは別の人。本-安全-A0001 の作業所長名。2026-11-30 ユーザー指定）
+  //   クリックで苗字を確かめて押す（欄の名前の空白の前を苗字の候補に）。押してあればクリックで取り消し。苗字は key + 'Inkan' に保存
+  function nameInkan(key, f) {
+    const k = f.nameInkan === true ? key + 'Inkan' : f.nameInkan;
+    const el = h('span', { class: 'unit self-inkan name-inkan', title: 'クリックで押印' });
+    const draw = () => { const sei = String(values[k] || ''); el.innerHTML = '印' + (sei ? DateStamp.inkan({ name: sei, color: 'red' }) : ''); el.classList.toggle('on', !!sei); };
+    el.addEventListener('click', () => {
+      const cur = String(values[k] || '');
+      if (cur) { if (confirm(`「${cur}」の印を取り消しますか？`)) { setVal(k, ''); draw(); } return; }
+      const guess = String(values[key] || '').trim().split(/[\s　]+/)[0].slice(0, 4);
+      const sei = (prompt(`${f.label || ''}の印に入れる苗字（4文字まで）`, guess) || '').trim().slice(0, 4);
+      if (sei) { setVal(k, sei); draw(); }
+    });
+    draw();
+    return el;
   }
   // 本人欄のクリック：押してあれば取り消しの確認、まだなら押す（苗字が未設定なら先に押印設定を開き、閉じたら押す）
   function clickSelfStamp() {
@@ -980,7 +1020,7 @@
     const def = b.plain ?? true;
     const canToggle = b.lineToggle !== false;
     const isPlain = () => (canToggle ? linePlain(b.key, def) : def);
-    const el = b.rich ? richField(b) : field({ key: b.key, type: 'textarea', lines, placeholder: b.placeholder });
+    const el = b.rich ? richField(b) : field({ key: b.key, type: 'textarea', lines, placeholder: b.placeholder, fitBox: b.fitBox }); // fitBox：長文は小さく（A0001 の所見）
     if (!b.rich) {
       el.classList.add('lt');
       el.style.height = b.grow ? '' : `calc(${lines} * 7mm + 2mm)`;
