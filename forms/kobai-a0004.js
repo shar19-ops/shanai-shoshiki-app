@@ -229,10 +229,15 @@
     return h('div', { class: 'b4-head' },
       h('table', { class: 'grid b4-vendor' }, h('tbody', null, h('tr', null, h('th', null, '業 者 名'), h('td', { class: 'b4-vname' }, field({ key: pk(vn, 'gyosha') })),
         h('td', { class: 'b4-dono' }, '殿')))),
-      vn === total ? h('div', { class: 'b4-pages no-print' },
-        h('button', { type: 'button', onclick: () => add(false) }, '＋ 業者を追加'),
-        h('button', { type: 'button', onclick: () => add(true), title: '○✕と見積の欄を前の業者からコピー（業者名は空欄）' }, '＋ コピーして追加'),
-        total > 1 ? h('button', { type: 'button', onclick: del }, `${total}社目を削除`) : null) : null,
+      // 業者名の右：何社目か（画面だけ。印刷の見出しには出さない。2026-11-30 ユーザー指定）と、最後の業者のページだけ追加・削除のボタンと説明
+      h('div', { class: 'b4-side no-print' },
+        h('div', { class: 'b4-pages' },
+          h('span', { class: 'b4-vno' }, `${vn}社目`),
+          ...(vn === total ? [
+            h('button', { type: 'button', onclick: () => add(false) }, '＋ 業者を追加'),
+            h('button', { type: 'button', onclick: () => add(true), title: '○✕と見積の欄を前の業者からコピー（業者名は空欄）' }, '＋ コピーして追加'),
+            total > 1 ? h('button', { type: 'button', onclick: del }, `${total}社目を削除`) : null] : [])),
+        vn === total ? h('div', { class: 'b4-add-note' }, '同じ件名で複数の業者に発行するときは、このボタンで業者ごとの帳票を追加できます。') : null),
       dateCheck(vn).render({ h, values }));
   } });
 
@@ -254,7 +259,8 @@
       printNote: '印刷の設定で「両面印刷」を選んでください。表面が項目の表、裏面が約款です。', // 修正指示書
       // 業者ごとに表面・裏面の1組（両面印刷で業者ごとに1枚）
       pages: (v) => Array.from({ length: pageCount(v) }, (_, i) => i + 1).flatMap((vn) => [
-        { subtitle: pageCount(v) > 1 ? `（表面 ${vn}/${pageCount(v)}）` : '（表面）', stampKey: pk(vn, ''), headBlocks: [vendorHead(vn)], blocks: [
+        // 見出しは（表面）（裏面）だけ。何社目か（1/2 など）は出さない（ページ数と紛らわしい。2026-11-30 ユーザー指定）
+        { subtitle: '（表面）', stampKey: pk(vn, ''), headBlocks: [vendorHead(vn)], blocks: [
           // 注意書きは右の表の下（元の様式と同じ）。凡例の下に1.〜3.を縦に並べる（ユーザー指定）
           { type: 'row', gap: 4, items: [table(LEFT(kind), null, kind, vn, tate), { type: 'col', gap: 1.5, items: [table(RIGHT(kind, tate), TAIL(kind), kind, vn, tate), { type: 'notes', items: [
             '○：見積･契約に含む･条件内、✕：見積･契約に含まない･条件外（○✕の欄はクリックで ○ → ✕ → 空欄）',
@@ -264,7 +270,7 @@
           ] }] }] }, // 左右の高さをそろえる（stretch）
         ] },
         // 裏面（両面印刷の2枚目）：約款
-        { subtitle: pageCount(v) > 1 ? `（裏面 ${vn}/${pageCount(v)}）` : '（裏面）', stamps: [], blocks: [terms(kind)] }, // 押印欄は表面だけ
+        { subtitle: '（裏面）', stamps: [], blocks: [terms(kind)] }, // 押印欄は表面だけ
       ]),
     };
   };
