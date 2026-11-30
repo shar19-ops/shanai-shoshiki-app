@@ -49,6 +49,7 @@
   FORM_DEFS['56'] = {
     code: '工-14', hokan: '工事管理部', title: '工事経費計算書',
     selfStamp: '作成', // 本人欄（デート印を押す欄）
+    minusMark: '▲', // マイナスの金額は「▲」で表示（工-04 と同じ。2026-11-30 ユーザー指定）
     stamps: [{ boxes: ['承認', '確認', '確認', '作成'] }],
     blocks: [
       { type: 'grid', rows: [

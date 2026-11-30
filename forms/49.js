@@ -62,13 +62,14 @@
   function importKeihi(values, setVal, input) {
     let v = {};
     try { v = JSON.parse(localStorage.getItem('shoshiki:56') || '{}') || {}; } catch (e) { v = {}; }
-    const num = (s) => { const x = Number(String(s ?? '').replace(/[,，\s円]/g, '')); return isNaN(x) ? 0 : x; };
+    // 工-14 はマイナスを「▲」で保存する（2026-11-30）ので、▲・△ で始まる数はマイナスとして読む
+    const num = (s) => { const x = Number(String(s ?? '').replace(/[,，\s円]/g, '').replace(/^[▲△]/, '-')); return isNaN(x) ? 0 : x; };
     let sum = 0;
     for (let r = 1; r <= 60; r++) sum += num(v[`r.${r}.amount`]);
     if (!sum) { alert('工-14 工事経費計算書の入力が見つかりません。\n（このブラウザで工-14 を開いて実行金額を入力してから、もう一度押してください）'); return; }
     const kb = String(v.koban || '').trim(), mine = String(values.koban || '').trim();
     if (kb && mine && kb !== mine && !confirm(`工-14 の工番（${kb}）がこの帳票の工番（${mine}）と違います。取り込みますか？`)) return;
-    const s = sum.toLocaleString('ja-JP');
+    const s = (sum < 0 ? '▲' : '') + Math.abs(sum).toLocaleString('ja-JP');
     setVal('g.sui', s);
     input.value = s;
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -126,6 +127,7 @@
     // 並びを置き換えたら保存し直す（次に開いたとき、もう一度置き換えないように）
     setup: ({ setVal }) => { if (migrated) { migrated = false; setVal('_a49', 2); } },
     selfStamp: '発行', // 本人欄（デート印を押す欄）
+    minusMark: '▲', // マイナスの金額は「▲」で表示（工-04 と同じ。2026-11-30 ユーザー指定）
     stamps: [{ boxes: ['承認', '確認', '確認', '確認', '発行'] }],
     blocks: [
       { type: 'row', gap: 3, items: [
