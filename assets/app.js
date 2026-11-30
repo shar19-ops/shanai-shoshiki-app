@@ -262,7 +262,7 @@
       const lines = f.lines || 4;
       el = h('textarea', {
         class: 'inp' + (f.plain ? ' plain' : '') + (f.align === 'center' ? ' center' : ''), rows: lines,
-        style: f.plain ? '' : `height:calc(${lines} * 7mm + 2mm)`,
+        style: f.plain && !f.fitBox ? '' : `height:calc(${lines} * 7mm + 2mm)`,
         placeholder: f.placeholder || '',
         maxlength: f.maxlength || null, // 文字数の上限（工-11 の件名など）
         oninput: (e) => setVal(key, e.target.value),
@@ -303,6 +303,26 @@
         ta.addEventListener('blur', () => { ta.scrollLeft = 0; fit(); });
         calcs.push(() => requestAnimationFrame(fit)); // 開いたとき・貼り付けやコピーで値が変わったとき
         requestAnimationFrame(fit);
+      }
+      // fitBox：複数行の欄で、長い文章は欄の高さに収まるまで文字を小さくする（下限 4pt。印刷で切れないように。
+      //   罫線なし（plain: true と一緒に使う）。本-安全-A0001 の検査時の作業内容。2026-11-30 ユーザー指定）
+      if (f.fitBox) {
+        const ta = el;
+        ta.classList.add('fit-box');
+        const fit = () => {
+          ta.style.fontSize = ''; ta.style.lineHeight = '';
+          if (!ta.value || !ta.clientHeight) return;
+          if (ta.scrollHeight <= ta.clientHeight + 1) return; // 入りきるならそのまま
+          let pt = parseFloat(getComputedStyle(ta).fontSize) * 0.75; // px → pt
+          ta.style.lineHeight = '1.25';
+          while (ta.scrollHeight > ta.clientHeight + 1 && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
+          ta.scrollTop = 0;
+        };
+        ta.addEventListener('input', fit);
+        ta.addEventListener('blur', fit);
+        calcs.push(() => requestAnimationFrame(fit));
+        requestAnimationFrame(fit);
+        if (document.fonts) document.fonts.ready.then(fit);
       }
     } else if (type === 'calc') {
       el = h('input', { class: 'inp calc' + (f.align === 'left' ? '' : ' num'), readonly: true, tabindex: -1 });
