@@ -254,7 +254,8 @@
       printNote: '印刷の設定で「両面印刷」を選んでください。表面が項目の表、裏面が約款です。', // 修正指示書
       // 業者ごとに表面・裏面の1組（両面印刷で業者ごとに1枚）
       pages: (v) => Array.from({ length: pageCount(v) }, (_, i) => i + 1).flatMap((vn) => [
-        { subtitle: pageCount(v) > 1 ? `（表面 ${vn}/${pageCount(v)}）` : '（表面）', stampKey: pk(vn, ''), headBlocks: [vendorHead(vn)], blocks: [
+        // 見出しは（表面）（裏面）だけ。何社目か（1/2 など）は出さない（ページ数と紛らわしい。2026-11-30 ユーザー指定）
+        { subtitle: '（表面）', stampKey: pk(vn, ''), headBlocks: [vendorHead(vn)], blocks: [
           // 注意書きは右の表の下（元の様式と同じ）。凡例の下に1.〜3.を縦に並べる（ユーザー指定）
           { type: 'row', gap: 4, items: [table(LEFT(kind), null, kind, vn, tate), { type: 'col', gap: 1.5, items: [table(RIGHT(kind, tate), TAIL(kind), kind, vn, tate), { type: 'notes', items: [
             '○：見積･契約に含む･条件内、✕：見積･契約に含まない･条件外（○✕の欄はクリックで ○ → ✕ → 空欄）',
@@ -264,7 +265,7 @@
           ] }] }] }, // 左右の高さをそろえる（stretch）
         ] },
         // 裏面（両面印刷の2枚目）：約款
-        { subtitle: pageCount(v) > 1 ? `（裏面 ${vn}/${pageCount(v)}）` : '（裏面）', stamps: [], blocks: [terms(kind)] }, // 押印欄は表面だけ
+        { subtitle: '（裏面）', stamps: [], blocks: [terms(kind)] }, // 押印欄は表面だけ
       ]),
     };
   };
