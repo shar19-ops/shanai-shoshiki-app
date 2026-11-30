@@ -66,7 +66,8 @@
         [{ label: '提出状況\n工事部長確認', span: 12, rs: 2 }, ...Array.from({ length: 12 }, (_, i) => ({ label: `${i + 1}月`, span: 3 }))],
         Array.from({ length: 12 }, (_, i) => ({ key: `kakunin${i + 1}`, type: 'mark', span: 3 })),
       ] },
-      { type: 'free', label: '現場の状況', key: 'jokyo', lines: 2 },
+      // 現場の状況・現状の問題点・指示事項：罫線の切り替えなし、長文は欄に収まるまで文字を小さく（印刷で切れないように。2026-11-30 ユーザー指定）
+      { type: 'free', label: '現場の状況', key: 'jokyo', lines: 2, plain: true, lineToggle: false, fitBox: true },
       // 届出書類提出状況
       { type: 'grid', cols: 48, rowH: 4.6, dense: true, title: '届出書類提出状況', rows: [
         [{ text: '提出前は予定日を記入する。提出後は〇を記入する。電力会社は受付番号を記入する。提出月は写しを添付すること。', note: true, span: 48 }],
@@ -85,11 +86,11 @@
           { key: `hoan_${p}1`, align: 'center', fit: true, fitMin: 4, span: 4 }, { key: `hoan_${p}2`, align: 'center', fit: true, fitMin: 4, span: 4 }]),
         [{ text: '消防設備と産業保安監督部について、該当する項目がない場合は、空欄に記入すること。', note: true, span: 48 }],
       ] },
-      { type: 'free', label: '現状の問題点', key: 'mondai', lines: 2 },
+      { type: 'free', label: '現状の問題点', key: 'mondai', lines: 2, plain: true, lineToggle: false, fitBox: true },
       // 工事長・支店長の指示事項（担当者へ／購買・営業本部へ）
       { type: 'row', gap: 0, items: [
-        { type: 'free', label: '工事長・支店長の指示事項（担当者へ）', key: 'shijiTanto', lines: 2, grow: true },
-        { type: 'free', label: '（購買・営業本部へ）', key: 'shijiKobai', lines: 2, grow: true },
+        { type: 'free', label: '工事長・支店長の指示事項（担当者へ）', key: 'shijiTanto', lines: 2, grow: true, plain: true, lineToggle: false, fitBox: true },
+        { type: 'free', label: '（購買・営業本部へ）', key: 'shijiKobai', lines: 2, grow: true, plain: true, lineToggle: false, fitBox: true },
       ] },
       { type: 'notes', items: ['※1 本月報は施工中、毎月1日に提出すること。　2 竣工時は竣工報告書を提出のこと。　　保管：工事本部、支店工事部門'] },
     ],
