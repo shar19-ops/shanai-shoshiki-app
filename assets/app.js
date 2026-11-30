@@ -43,10 +43,13 @@
   };
   const toNum = (s) => {
     if (s == null) return NaN;
-    const t = String(s).replace(/[,，\s¥￥円]/g, '').replace(/[０-９．－]/g, (c) => '0123456789.-'['０１２３４５６７８９．－'.indexOf(c)]);
+    // 「▲」「△」で始まる数はマイナス（minusMark の帳票の表示を読み戻すため）
+    const t = String(s).replace(/[,，\s¥￥円]/g, '').replace(/^[▲△]/, '-').replace(/[０-９．－]/g, (c) => '0123456789.-'['０１２３４５６７８９．－'.indexOf(c)]);
     return t === '' ? NaN : Number(t);
   };
-  const fmtNum = (n, dec) => (isNaN(n) ? '' : n.toLocaleString('ja-JP', { maximumFractionDigits: dec == null ? 2 : dec }));
+  // minusMark：帳票の数値（金額・自動計算）のマイナスを「-」でなく「▲」で表示（2026-11-30 ユーザー指定。工-04）
+  const fmtNum = (n, dec) => (isNaN(n) ? '' : def && def.minusMark && n < 0 ? def.minusMark + fmtNum(-n, dec)
+    : n.toLocaleString('ja-JP', { maximumFractionDigits: dec == null ? 2 : dec }));
   const fmtDate = (iso, style) => {
     // 未入力なら手書き用の枠を残す
     if (!iso) return { ym: '　　　年　　月', md: '　　月　　日', short: '　 /　 /', 'm/d': '　 /', 'yy/mm/dd': '　 /　 /' }[style] || '　　　年　　月　　日';

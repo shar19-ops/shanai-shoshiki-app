@@ -28,7 +28,7 @@
   const bushoOld = LISTS.bushoCodesOld;
   // 38. 小工事実行予算の列（見出し, keyの末尾）
   const COLS = [['材料費\n（F50）', 'Zai'], ['外注費\n（Z50）', 'Gai'], ['工料\n（K50）', 'Kou'], ['経費\n（O00）', 'Kei2']];
-  const pct = (a, b) => (a ? Math.floor(((a - b) / a) * 1000) / 10 : null); // 粗利率（小数点第2位切捨て）
+  const pct = (a, b) => (a ? Math.trunc(((a - b) / a) * 1000) / 10 : null); // 粗利率（小数点第2位切捨て。マイナスも 0 の方へ）
 
   // 03.物件略称(漢字)の入力から04.物件略称(ｶﾀｶﾅ)を自動入力（受注登録メモアプリの bindFuriganaAutoFill を移植）
   // IMEで変換確定前のかな（compositionupdate）を捕まえて全角カタカナにし、04へ追記する。英数字はそのまま追記。
@@ -117,6 +117,7 @@
     meta: [{ label: '発行日', key: 'date', type: 'date' }],
     stamps: [{ boxes: ['確認', '確認', '発行者'] }],
     bottomStamps: ['登録済検印'],
+    minusMark: '▲', // マイナスの金額は「▲」で表示（減額・赤伝など。2026-11-30 ユーザー指定）
     // 付属帳票（ツールバーのボタンで開く。事業所・工番・物件略称を転記。2026-11-18 ユーザー指定）
     attach: [
       { id: '49', code: '工-13', title: '工事実行金額計算書', fill: { office: 'jigyosho', koban: 'koban', subject: 'nameKanji', keiyaku: 'keiyakuName', keiyakuGaku: 'keiyakuGaku', suitei: 'suiteiGaku', eigyo: 'eigyoName', koji: 'kojiName', kFrom: 'kFrom', kTo: 'kTo', place: 'place' },
@@ -144,7 +145,8 @@
         [it('12', '最終見積金額', 'saishu', { type: 'money', unit: '円' }), it('13', '推定実行金額', 'suiteiGaku', { type: 'money', unit: '円' })],
         [{ label: '　　粗利率', key: 'arari', type: 'calc', unit: '％', dec: 1, calc: (n) => pct(n('keiyakuGaku'), n('suiteiGaku')), span: 12 },
           it('14', '消費税相当額', 'tax', { type: 'calc', unit: '円', labelField: { key: 'taxRate', type: 'number', default: '10', unit2: '％' },
-            calc: (n) => Math.floor(n('keiyakuGaku') * n('taxRate') / 100) })],
+            // 切捨て（マイナス＝減額の時も 0 の方へ。Math.floor だと ▲ の額が1円大きくなる）
+            calc: (n) => Math.trunc(n('keiyakuGaku') * n('taxRate') / 100) })],
         '■ 関係者',
         [...code('15', '施主', 'seshu')],
         [...code('16', '設計事務所', 'sekkei', { req: false })],
