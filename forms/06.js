@@ -26,7 +26,8 @@ FORM_DEFS['06'] = {
     ] },
     // 内容：画像も貼れる（Ctrl+V または「画像を追加」。文章の下に並べて印刷にも出す）
     // rich：太字・下線・文字の色・マーカーを付けられる
-    { type: 'free', label: '内　容', key: 'body', lines: 18, grow: true, images: true, rich: true },
-    { type: 'free', label: '回　答', key: 'answer', lines: 6 },
+    // 2026-11-30 ユーザー指定：回答を6行 → 3行に減らし、その分を内容に（内容は grow なので残りいっぱいに伸びる）
+    { type: 'free', label: '内　容', key: 'body', lines: 21, grow: true, images: true, rich: true },
+    { type: 'free', label: '回　答', key: 'answer', lines: 3 },
   ],
 };
