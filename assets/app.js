@@ -313,12 +313,13 @@
           ta.style.fontSize = ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
           const H = ta.clientHeight; // 元の文字の大きさでの欄の高さ
           if (!ta.value || !H) return;
-          if (ta.scrollHeight <= H + 1) return; // 入りきるならそのまま
+          if (ta.scrollHeight <= H) return; // 入りきるならそのまま
           // 高さが文字の大きさで決まる欄（所見などの grow）は、文字を小さくすると欄も縮んでしまうので、元の高さを下限に
           ta.style.minHeight = H + 'px';
           let pt = parseFloat(getComputedStyle(ta).fontSize) * 0.75; // px → pt
           ta.style.lineHeight = '1.25';
-          while (ta.scrollHeight > H + 1 && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
+          // 1px でもはみ出すと印刷でスクロールバーが出る（A0047 の現況）ので、ぴったり収まるまで
+          while (ta.scrollHeight > H && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
           ta.scrollTop = 0;
         };
         ta.addEventListener('input', fit);

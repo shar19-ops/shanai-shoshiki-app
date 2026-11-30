@@ -66,11 +66,12 @@
           { label: '前　回\n検査日', key: 'zenkai', type: 'date', jp: true, style: 'short', lw: 2, span: 6 }],
       ] },
       list,
+      // 建築現況・電気設備現況・所感：罫線の切り替えなし、長文は欄に収まるまで文字を小さく（2026-11-30 ユーザー指定）
       { type: 'grid', rows: [
         [{ text: '建築現況', span: 12, cls: 'h15-sec' }, { text: '電気設備現況', span: 12, cls: 'h15-sec' }],
-        [{ key: 'kenchiku', type: 'textarea', lines: 2, span: 12 }, { key: 'denki', type: 'textarea', lines: 2, span: 12 }],
+        [{ key: 'kenchiku', type: 'textarea', lines: 2, plain: true, fitBox: true, span: 12 }, { key: 'denki', type: 'textarea', lines: 2, plain: true, fitBox: true, span: 12 }],
         [{ text: '所感', span: 24, cls: 'h15-sec' }],
-        [{ key: 'shokan', type: 'textarea', lines: 2, span: 24 }],
+        [{ key: 'shokan', type: 'textarea', lines: 2, plain: true, fitBox: true, span: 24 }],
       ] },
       ] },
       { type: 'notes', items: [
