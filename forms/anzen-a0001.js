@@ -55,8 +55,22 @@
     ]],
   ];
   // 月安全衛生目標の行数。2026-11-27 7 → 8（安全品質保証部が毎月更新する目標が8項目。番号つき）
-  //   目標は BOX の 安全衛生目標.xlsx から検査日の月の分を自動で入れる（assets/goals.js。運用 B：ユーザー指定）
+  //   2026-11-27〜11-30：目標は BOX の 安全衛生目標.xlsx・議事録から検査日の月の分を自動で入れていた（assets/goals.js。運用 B：ユーザー指定）
   const GOALS = 8;
+  // 2026-12-01 ユーザー指定：BOX からの読み込みをやめ、通年版の8項目（本-安全-A0001…(通年版加筆).xlsx）を最初から入れる。
+  //   入力欄のままなので書き換えられる。番号は所内会議 35 の続きで 36〜43
+  //   将来また BOX から読み込むときは LOAD_GOALS を true に（「安全衛生目標」ボタンと画面の説明が戻る。assets/goals.js・form.html の読み込みは残してある）
+  const LOAD_GOALS = false;
+  const GOAL_DEFAULTS = [
+    '低圧検電器を携行し、無電圧確認をおこなっているか',
+    '現地KY、ひとりKYを実践しているか',
+    '有資格作業は、免許・資格証を携帯しているか',
+    '「一声かけ運動」を積極的に実施しているか',
+    '交通ルール・マナーを守り、安全運転を励行しているか',
+    '火気使用ルールを遵守しているか',
+    '私病、健康診断結果の把握による適正配置をしているか',
+    '感染症対策（手洗い、うがい、咳エチケット、換気）を実施しているか',
+  ];
   const LABEL_W = 'calc((210mm - 24mm) * 4 / 24)'; // 下の表の見出し列（24分割の4列）と同じ幅
 
   // 検査項目の表（左右で同じ形）。区分は縦書き
@@ -87,8 +101,8 @@
         i === 1 ? h('td', { class: 'lbl q-cat q-goal-h', rowspan: GOALS },
           h('div', { class: 'q-month' }, field({ key: 'goalMonth', align: 'center', maxlength: 2, inputmode: 'numeric' })),
           h('div', { class: 'q-vt' }, '月安全衛生目標')) : null,
-        h('td', { class: 'q-no q-goal-no' }, field({ key: `goalNo${i}`, align: 'center', maxlength: 3 })), // 番号（35 など。検査項目の続き）
-        h('td', { class: 'q-goal' }, field({ key: `goal${i}` })),
+        h('td', { class: 'q-no q-goal-no' }, field({ key: `goalNo${i}`, align: 'center', maxlength: 3, default: LOAD_GOALS ? null : String(35 + i) })), // 番号（36 など。検査項目の続き）
+        h('td', { class: 'q-goal' }, field({ key: `goal${i}`, default: LOAD_GOALS ? null : GOAL_DEFAULTS[i - 1] })),
         h('td', { class: 'q-chk' }, field({ key: `goalJ${i}`, type: 'select', options: MARKS, align: 'center' }))));
     }
   };
@@ -101,7 +115,7 @@
     code: '本-安全-A0001', title: '安全･衛生検査指導報告書',
     seitei: '02/09/12', kaitei: '26/11/17', // フッター：制定日は元の様式のまま、最終改訂日はユーザー指定（2026-10-27 指示）
     selfStamp: '発行者', // 本人欄（デート印を押す欄）
-    setup: (ctx) => { if (window.YGoals) YGoals.bind(ctx, { rows: GOALS }); }, // 月安全衛生目標を BOX から（2026-11-27）
+    setup: (ctx) => { if (LOAD_GOALS && window.YGoals) YGoals.bind(ctx, { rows: GOALS }); }, // 月安全衛生目標を BOX から（2026-11-27。2026-12-01 から止めている）
     meta: [
       { label: '検査日', key: 'date', type: 'date', w: 30 },
       { label: '天候', key: 'weather', w: 14, cls: 'fixw near' }, // 検査日のすぐ横
@@ -126,8 +140,8 @@
       ] },
     ],
     blocks: [
-      // 画面だけの説明（印刷しない）：月安全衛生目標の読み込み方（2026-11-27 ユーザー指定）
-      { type: 'custom', render: ({ h }) => h('div', { class: 'no-print scr-note scr-steps' },
+      // 画面だけの説明（印刷しない）：月安全衛生目標の読み込み方（2026-11-27 ユーザー指定。LOAD_GOALS が false の間は出さない）
+      { type: 'custom', render: ({ h }) => !LOAD_GOALS ? h('div', { style: 'display:none' }) : h('div', { class: 'no-print scr-note scr-steps' },
         h('b', null, '月安全衛生目標の読み込み方（最初に1回だけ）'),
         h('ol', null,
           h('li', null, '画面上の「', h('b', null, '安全衛生目標'), '」ボタン →「', h('b', null, 'フォルダを選ぶ'), '」を押す'),
