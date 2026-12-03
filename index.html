@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026120101"> <!-- 版番号は form.html と同じ -->
+<link rel="stylesheet" href="assets/app.css?v=2026120301"> <!-- 版番号は form.html と同じ -->
 <style>
   .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
   .intro { background: #fff; border-radius: 6px; padding: 12px 16px; font-size: 10pt; line-height: 1.7; margin-bottom: 14px; }
@@ -61,6 +61,16 @@
   .card .old-mark, .intro .old-legend { font-weight: 800; color: #fff; background: #8a909b; border-radius: 99px; letter-spacing: .05em; white-space: nowrap; }
   .card .old-mark { margin-left: auto; flex: none; font-size: 9pt; padding: 2px 9px; }
   .intro .old-legend { display: inline-block; font-size: 8pt; padding: 1px 8px; vertical-align: 1px; margin-right: 2px; }
+  /* 使用中止：カードに斜線のマスクをかけ、開けなくする（catalog.js の stopped。2026-12-03 ユーザー指定） */
+  .card.stop { position: relative; cursor: not-allowed; background: #eceef1; border-color: #c3c7ce; color: #8a909b; }
+  .card.stop:hover { border-color: #c3c7ce; box-shadow: none; }
+  .card.stop .no { background: #a3a8b1; }
+  .card.stop .t { text-decoration: line-through; }
+  .card.stop::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: repeating-linear-gradient(-45deg, rgba(120,126,136,.16) 0 6px, transparent 6px 12px); }
+  .card .stop-mark, .intro .stop-legend { font-weight: 800; color: #fff; background: #c0392b; border-radius: 99px; letter-spacing: .05em; white-space: nowrap; }
+  .card .stop-mark { position: relative; margin-left: auto; flex: none; font-size: 9pt; padding: 2px 9px; }
+  .intro .stop-legend { display: inline-block; font-size: 8pt; padding: 1px 8px; vertical-align: 1px; margin-right: 2px; }
   /* 伝票タブ：別アプリへのリンク。カード全体でアプリを開き、右の「使い方」は別リンク（2026-11-11） */
   .card.slip { position: relative; }
   .card.slip:hover { border-color: var(--accent); box-shadow: 0 1px 4px rgba(31,63,143,.25); }
@@ -86,7 +96,7 @@
     帳票を選んで入力し、「印刷」ボタンで紙に出力して回送してください。<br>
     入力内容はこのパソコンのブラウザ内にだけ一時保存されます（サーバーには送信されません）。共用PCでは印刷後に「クリア」してください。<br>
     残しておく帳票は「ファイルに保存」で帳票ごとに自分のフォルダへ保存し、続きは同じ帳票を開いてから「ファイルを開く」で読み込みます（<a href="torisetsu.html">使い方</a>）。工-04・営-06・営-08 の得意先・担当者の候補は <a href="torisetsu-master.html">マスタの読み込み方</a> を見てください。<br>
-    <span class="new-legend">NEW</span> は新規に制定した帳票です。　<span class="old-legend">旧版</span> は前の版の帳票です（新しい版をお使いください）。
+    <span class="new-legend">NEW</span> は新規に制定した帳票です。　<span class="old-legend">旧版</span> は前の版の帳票です（新しい版をお使いください）。　<span class="stop-legend">使用中止</span> の帳票は使えません。
   </div>
   <div class="kinds" id="kinds"></div>
   <div class="cats-hint">所属の部署を選ぶと帳票が絞られます。</div>
@@ -94,7 +104,7 @@
   <input class="search" type="search" placeholder="帳票名・番号で絞り込み" id="q">
   <div class="list" id="list"></div>
 </div>
-<script src="forms/catalog.js?v=2026120101"></script>
+<script src="forms/catalog.js?v=2026120301"></script>
 <script>
   (function () {
     var list = document.getElementById('list');
@@ -230,6 +240,14 @@
         if (c.isNew) { var nw = document.createElement('span'); nw.className = 'new'; nw.textContent = 'NEW'; el.appendChild(nw); }
         if (c.isBeta) { var bt = document.createElement('span'); bt.className = 'beta-mark'; bt.textContent = 'β版'; el.appendChild(bt); }
         if (c.isOld) { var od = document.createElement('span'); od.className = 'old-mark'; od.textContent = '旧版'; el.appendChild(od); } // 前の版（catalog.js の isOld）
+        // 使用中止（catalog.js の stopped）：マスクをかけ、クリックしても開かない
+        if (c.stopped) {
+          el.removeAttribute('href');
+          el.classList.add('stop');
+          el.title = '使用中止（' + c.stopped + '〜）';
+          el.setAttribute('aria-disabled', 'true');
+          var sp = document.createElement('span'); sp.className = 'stop-mark'; sp.textContent = '使用中止'; el.appendChild(sp);
+        }
         return el;
     }
     // 伝票アプリのカード（catalog.js の url・guide・color）。アプリも使い方も新しいタブで開く

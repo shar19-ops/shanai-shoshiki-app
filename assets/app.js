@@ -1672,7 +1672,8 @@
       ...(def.attach || []).map((a) => h('button', { class: 'tb-attach', onclick: () => openAttach(a), title: `付属帳票「${a.code} ${a.title}」を新しいタブで開きます（${Object.values(a.labels || {}).join('・')}を転記）` }, `付属：${a.code} ${a.title}`)),
       // printNote：印刷の前に注意を出す（両面印刷など。A3の帳票は用紙の注意を自動で出す。修正指示書）
       h('button', { class: 'primary', onclick: () => {
-        const note = def.printNote || (paper === 'A3' ? '用紙サイズは「A3」を選んで印刷してください。（A4のままだと縮小されたり、はみ出したりします）' : '');
+        if (def.stopped) { alert('この帳票は使用中止です。'); return; }
+        const note =def.printNote || (paper === 'A3' ? '用紙サイズは「A3」を選んで印刷してください。（A4のままだと縮小されたり、はみ出したりします）' : '');
         if (note && !confirm(note + '\n\nこのまま印刷画面を開きますか？')) return;
         window.print();
       } }, '印刷')));
@@ -1698,6 +1699,15 @@
     try { saved = Number(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) { /* noop */ }
     setZoom(saved);
     window.scrollTo(0, 0);
+    // stopped：使用中止の帳票（ブックマークなどから直接開いたとき）。用紙の上にマスクをかけて入力できなくし、印刷も白紙に（2026-12-03 本-安全-A0014）
+    if (def.stopped) {
+      document.body.classList.add('form-stopped');
+      root.append(h('div', { class: 'stop-mask' },
+        h('div', { class: 'stop-box' },
+          h('div', { class: 'stop-mark' }, '使用中止'),
+          h('div', null, `${def.code} ${def.title} は使用中止になりました（${def.stopped}〜）。`),
+          h('a', { href: './' }, '帳票一覧へ戻る'))));
+    }
   }
 
   // 施工地区（chiku）：都道府県・市区町村の候補（forms/data/prefectures.js、「コード5桁 名称」）から選び、選ぶと工事場所（place）の先頭に名称を入れる
