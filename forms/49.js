@@ -48,6 +48,7 @@
   // B の小計の下（小計に含めない）：現場経費・予備・賦金。合計には入る
   const EXTRA = [['g', ['O00', '現場経費', 930]], ['x', null], ['f', ['O09', '賦金', 716]]];
   const COLS = ['seki', 'sui', 'jA']; // 積算金額・推定実行・推定実行Ａ
+  const BOLD_AMT = ['g', 'f']; // 金額を太字にする行（O00 現場経費・O09 賦金。2026-12-04 ユーザー指定）
   const rowKeys = (p, list) => list.map((_, i) => `${p}${i + 1}`);
   const secSum = (n, p, list, col) => rowKeys(p, list).reduce((t, k) => t + n(`${k}.${col}`), 0);
   const total = (n, col) => SECS.reduce((t, [p, , list]) => t + secSum(n, p, list, col), 0) + EXTRA.reduce((t, [k]) => t + n(`${k}.${col}`), 0);
@@ -92,6 +93,7 @@
         const td = key === 'd3' && c === 'sui'
           ? h('td', { class: 'jk-auto', title: '契約金額×7％（1万円単位で切り上げ）。契約金額が500万円以下のときは記入しない' }, field({ key: `${key}.${c}`, type: 'calc', calc: (n) => kenkyu(n('keiyakuGaku')) }))
           : h('td', null, money(`${key}.${c}`));
+        if (BOLD_AMT.includes(key)) td.classList.add('jk-bold'); // O00 現場経費・O09 賦金は金額を太字（2026-12-04 ユーザー指定）
         if (key === 'g' && c === 'sui') { // 現場経費の推定実行：工-14 の合計を取り込むボタン（画面だけ）
           td.classList.add('jk-keihi');
           const inp = td.querySelector('input');
