@@ -53,6 +53,9 @@
   const secSum = (n, p, list, col) => rowKeys(p, list).reduce((t, k) => t + n(`${k}.${col}`), 0);
   const total = (n, col) => SECS.reduce((t, [p, , list]) => t + secSum(n, p, list, col), 0) + EXTRA.reduce((t, [k]) => t + n(`${k}.${col}`), 0);
   const blankZero = (v) => (v === 0 ? '' : v);
+  // （合計）の金額は「￥」を付けて表示（数字のすぐ前。マイナスは ￥▲1,000。2026-12-04 ユーザー指定）
+  //   文字で返すので保存値も ￥ 付き。読むときは app.js の toNum が ￥・▲ を外して数にする
+  const yen = (v) => (v === '' || v == null ? '' : '￥' + (v < 0 ? '▲' : '') + Math.abs(v).toLocaleString('ja-JP'));
   // 研究開発費（1）：契約金額×7％を1万円単位で切り上げ。契約金額が500万円以下のときは記入しない（空欄。2026-11-27 ユーザー指定）
   const KENKYU_MIN = 5000000;
   const kenkyu = (keiyaku) => (keiyaku > KENKYU_MIN ? Math.ceil(keiyaku * 7 / 1000000) * 10000 : null);
@@ -116,7 +119,7 @@
       if (p === 'b') EXTRA.forEach(([k, it]) => tb.append(itemRow(k, it)));
     });
     const totalRow = h('tr', { class: 'jk-total' }, h('th'), h('td', { class: 'jk-code' }), nameCell('（合　計）'), h('td'),
-      ...COLS.map((c) => sumCell(`sum.total.${c}`, (n) => blankZero(total(n, c)))), h('td'));
+      ...COLS.map((c) => sumCell(`sum.total.${c}`, (n) => yen(blankZero(total(n, c))))), h('td'));
     tb.append(totalRow);
     return h('table', { class: 'grid jk13' },
       h('colgroup', null, ...[5, 7, 17, 6, 15, 15, 15, 20].map((w) => h('col', { style: `width:${w}%` }))),
