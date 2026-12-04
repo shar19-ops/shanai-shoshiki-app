@@ -1280,8 +1280,8 @@ table.grid.jk13 td.jk-name span { display: block; text-align: justify; text-alig
 table.grid.jk13 tr.jk-subrow td, table.grid.jk13 tr.jk-total td { background: #f2f4f8; }
 table.grid.jk13 tr.jk-subrow + tr td, table.grid.jk13 tr.jk-total td, table.grid.jk13 tr.jk-total th { border-top-width: 1.5px; }
 table.grid.jk13 tr.jk-total td.jk-name span { font-weight: bold; }
-/* 工-13：各区分の小計は見出し・金額とも太字、O00 現場経費・O09 賦金は金額だけ太字（2026-12-04 ユーザー指定） */
-table.grid.jk13 tr.jk-subrow td.jk-name span, table.grid.jk13 tr.jk-subrow .inp, table.grid.jk13 td.jk-bold .inp { font-weight: bold; }
+/* 工-13：各区分の小計は見出し・金額とも太字、O00 現場経費・O09 賦金は金額だけ太字、（合計）の金額も太字（2026-12-04 ユーザー指定） */
+table.grid.jk13 tr.jk-subrow td.jk-name span, table.grid.jk13 tr.jk-subrow .inp, table.grid.jk13 td.jk-bold .inp, table.grid.jk13 tr.jk-total .inp { font-weight: bold; }
 table.grid.jk13 .inp::placeholder { color: #999; opacity: 1; }
 @media print {
   table.grid.jk13 .inp::placeholder { color: #000 !important; }
