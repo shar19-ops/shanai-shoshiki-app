@@ -16,6 +16,9 @@ FORM_DEFS['04'] = {
     // 上段：工番・件名（2026-11-30 ユーザー指定）。長い件名は小さく → 2段に
     { type: 'grid', rows: [
       [{ label: '工　番', key: 'koban', span: 9, maxlength: 12, fit: true }, { label: '件　名', key: 'subject', type: 'textarea', plain: true, lines: 1, fit2: true, maxlength: 30, placeholder: '30文字以内', span: 15, lw: 3 }],
+      // 送り先（2026-12-04 ユーザー指定）：郵便番号・電話は工番・件名と縦の罫線をそろえ、住所は1行いっぱい
+      [{ label: '郵便番号', key: 'shipZip', type: 'zip', span: 9, maxlength: 8, prefix: '〒' }, { label: '電　話', key: 'shipTel', type: 'tel', span: 15, lw: 3, maxlength: 15 }],
+      [{ label: '送り先住所', key: 'shipAddr', span: 24 }],
     ] },
     {
       type: 'table', key: 'items', rows: 15,
