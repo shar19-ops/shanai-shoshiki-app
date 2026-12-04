@@ -1,0 +1,33 @@
+// 総-05 代表者印（本店長）・会社印使用届（2026-12-04 新規追加。元Excel：代表者印（本店長）、会社印使用届（支店用）.xlsx）
+// 総-04（社長用）と同じ作りで A4 縦・Y-Format の書式。違い：押印欄に本店長の欄がない（承認印だけ）、印鑑は本店長印・会社印
+// 押印欄は右上：承認印｜発行者（支店長印・部・課長・発行者）。右端の発行者にデート印
+// 元の下部にあった総務部の欄（部長・処理・受付）は表の下（bottomStamps）
+FORM_DEFS['58'] = {
+  code: '総-05', hokan: '総務部', title: '代表者印（本店長）・会社印使用届',
+  selfStamp: '発行者', // 本人欄（デート印を押す欄）
+  meta: [{ label: '提出日', key: 'date', type: 'date' }],
+  stamps: [
+    { boxes: ['承認印'] },
+    { label: '発行者', boxes: ['支店長印', '部・課長', '発行者'] },
+  ],
+  bottomStamps: [{ label: '総務部', boxes: ['部長', '処理', '受付'] }],
+  blocks: [
+    { type: 'para', text: '総務部長　殿' },
+    { type: 'para', text: '次のとおり「代表者印（本店長）・会社印」の使用を届け出します。' },
+    // A4 にしたので行を高めに（手書きもしやすいように）
+    { type: 'grid', lw: 4, rowH: 15, rows: [
+      // 元は「本店長印・会社印」の使う方に〇 → 使う印にチェック（両方も可）
+      [{ label: '印　鑑', key: 'inkan', type: 'checks', options: ['本店長印', '会社印'], span: 24 }],
+      [{ label: '提出先', key: 'teishutsu', span: 24 }],
+      [{ label: '件　名', key: 'subject', span: 24 }],
+      [{ label: '書類名', key: 'shorui', type: 'textarea', plain: true, fitBox: true, h: 32, span: 24 }],
+      [{ label: '部　数', key: 'busu', type: 'number', unit: '部', span: 10 }, { span: 14 }],
+      [{ label: '控保管者', key: 'hikae', span: 24 }],
+      // 印鑑証明書：要（　部）・不要
+      [{ label: '印鑑証明書', key: 'shomeiW', type: 'inline', span: 24, parts: [
+        '　', { key: 'shomei', type: 'radio', options: ['要'] }, '（', { key: 'shomeiBusu', type: 'number', w: 13 }, '部）　　・　　',
+        { key: 'shomei', type: 'radio', options: ['不要'] }] }],
+    ] },
+    { type: 'spacer' },
+  ],
+};
