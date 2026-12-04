@@ -48,10 +48,14 @@
   // B の小計の下（小計に含めない）：現場経費・予備・賦金。合計には入る
   const EXTRA = [['g', ['O00', '現場経費', 930]], ['x', null], ['f', ['O09', '賦金', 716]]];
   const COLS = ['seki', 'sui', 'jA']; // 積算金額・推定実行・推定実行Ａ
+  const BOLD_AMT = ['g', 'f']; // 金額を太字にする行（O00 現場経費・O09 賦金。2026-12-04 ユーザー指定）
   const rowKeys = (p, list) => list.map((_, i) => `${p}${i + 1}`);
   const secSum = (n, p, list, col) => rowKeys(p, list).reduce((t, k) => t + n(`${k}.${col}`), 0);
   const total = (n, col) => SECS.reduce((t, [p, , list]) => t + secSum(n, p, list, col), 0) + EXTRA.reduce((t, [k]) => t + n(`${k}.${col}`), 0);
   const blankZero = (v) => (v === 0 ? '' : v);
+  // （合計）の金額は「￥」を付けて表示（数字のすぐ前。マイナスは ￥▲1,000。2026-12-04 ユーザー指定）
+  //   文字で返すので保存値も ￥ 付き。読むときは app.js の toNum が ￥・▲ を外して数にする
+  const yen = (v) => (v === '' || v == null ? '' : '￥' + (v < 0 ? '▲' : '') + Math.abs(v).toLocaleString('ja-JP'));
   // 研究開発費（1）：契約金額×7％を1万円単位で切り上げ。契約金額が500万円以下のときは記入しない（空欄。2026-11-27 ユーザー指定）
   const KENKYU_MIN = 5000000;
   const kenkyu = (keiyaku) => (keiyaku > KENKYU_MIN ? Math.ceil(keiyaku * 7 / 1000000) * 10000 : null);
@@ -92,6 +96,7 @@
         const td = key === 'd3' && c === 'sui'
           ? h('td', { class: 'jk-auto', title: '契約金額×7％（1万円単位で切り上げ）。契約金額が500万円以下のときは記入しない' }, field({ key: `${key}.${c}`, type: 'calc', calc: (n) => kenkyu(n('keiyakuGaku')) }))
           : h('td', null, money(`${key}.${c}`));
+        if (BOLD_AMT.includes(key)) td.classList.add('jk-bold'); // O00 現場経費・O09 賦金は金額を太字（2026-12-04 ユーザー指定）
         if (key === 'g' && c === 'sui') { // 現場経費の推定実行：工-14 の合計を取り込むボタン（画面だけ）
           td.classList.add('jk-keihi');
           const inp = td.querySelector('input');
@@ -114,7 +119,7 @@
       if (p === 'b') EXTRA.forEach(([k, it]) => tb.append(itemRow(k, it)));
     });
     const totalRow = h('tr', { class: 'jk-total' }, h('th'), h('td', { class: 'jk-code' }), nameCell('（合　計）'), h('td'),
-      ...COLS.map((c) => sumCell(`sum.total.${c}`, (n) => blankZero(total(n, c)))), h('td'));
+      ...COLS.map((c) => sumCell(`sum.total.${c}`, (n) => yen(blankZero(total(n, c))))), h('td'));
     tb.append(totalRow);
     return h('table', { class: 'grid jk13' },
       h('colgroup', null, ...[5, 7, 17, 6, 15, 15, 15, 20].map((w) => h('col', { style: `width:${w}%` }))),
