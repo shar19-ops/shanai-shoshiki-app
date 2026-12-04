@@ -11,7 +11,8 @@ FORM_DEFS['27'] = {
     { type: 'grid', lalign: 'left', lw: 6, rows: [
       [{ label: '登録の区分', key: 'kubun', type: 'select', options: ['1：追加', '2：変更', '3：削除', '4：少額受注の解除'], span: 12 }, { span: 12 }],
       [{ label: '登録の目的', key: 'mokuteki', type: 'select', options: ['0：契約先ではない登録（物件情報など）', '1：契約先としての登録（新規は事前承認が必要）'] }],
-      [{ label: '業者コード', key: 'code', span: 12 }, { text: '※変更、削除を除いて経理部記入', span: 12, note: true }],
+      // 2026-12-04 ユーザー指定：見出し「業者コード」→「得意先コード」
+      [{ label: '得意先コード', key: 'code', span: 12 }, { text: '※変更、削除を除いて経理部記入', span: 12, note: true }],
       [{ label: '1. 正式名称（漢字）', key: 'name', placeholder: '30文字以内', maxlength: 30 }],
       [{ label: '2. 略称（漢字）', key: 'abbr', placeholder: '30文字以内　＊5', maxlength: 30 }],
       [{ label: '3. 呼出名称（カナ）', span: 6, rs: 2 }, { key: 'kana1', placeholder: '30文字以内', maxlength: 30, span: 18 }],
@@ -30,7 +31,8 @@ FORM_DEFS['27'] = {
       [{ label: '14. 支払日', key: 'shiharai', unit: '日', span: 12 }, { label: '17. サイト', key: 'site', unit: '日', span: 12, lw: 4 }],
       [{ label: '18. 業態調査\n＊登録目的＝契約先として\n　登録のときは必須', span: 6, rs: 3 }, { label: '有無の選択', key: 'chosa', type: 'select', options: ['0：有（調査票添付）', '1：無（省略の時）'], lw: 4, span: 18 }],
       [{ label: '省略理由識別', key: 'shoryaku', type: 'select', options: ['1：少額受注予定額100万円≧', '2：その他'], lw: 4, span: 10 }, { label: '受注予定額', key: 'yoteiGaku', type: 'money', unit: '円', lw: 3, span: 8 }],
-      [{ label: '省略理由', key: 'riyu', lw: 4, span: 18 }],
+      // 省略理由は3行まで書ける（2026-12-04 ユーザー指定：2段以上）。それより長いときは文字を小さくして全部収める
+      [{ label: '省略理由', key: 'riyu', type: 'textarea', lines: 3, plain: true, fitBox: true, lw: 4, span: 18 }],
     ] },
     { type: 'notes', items: [
       '※1　受注先でない登録済コードを契約として使用する場合は、記載内容を充実して本票を再発行すること。',
