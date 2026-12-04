@@ -112,11 +112,16 @@
       ...COLS.map((c) => sumCell(`sum.${p}.${c}`, (n) => blankZero(calcOf(n, c)))), h('td'));
     const tb = h('tbody');
     SECS.forEach(([p, label, list]) => {
-      const n = list.length + 1 + (p === 'b' ? EXTRA.length : 0);
+      // 縦の見出しは小計の行まで（2026-12-04 ユーザー指定。前は B の見出しが O00〜O09 まで伸びていた）
+      const n = list.length + 1;
       const grp = h('th', { class: 'jk-grp', rowspan: n }, ...label.split('\n').flatMap((s, i) => (i ? [h('br'), s] : [s])));
       list.forEach((it, i) => tb.append(itemRow(`${p}${i + 1}`, it, i === 0 ? grp : null)));
       tb.append(subRow(p, '（小　計）', (n2, c) => secSum(n2, p, list, c)));
-      if (p === 'b') EXTRA.forEach(([k, it]) => tb.append(itemRow(k, it)));
+      // B の小計の下の O00 現場経費〜O09 賦金：左の列に別の見出し「O」（小計の下の線を左端まで伸ばす。2026-12-04 ユーザー指定）
+      if (p === 'b') {
+        const og = h('th', { class: 'jk-grp', rowspan: EXTRA.length }, 'O');
+        EXTRA.forEach(([k, it], i) => tb.append(itemRow(k, it, i === 0 ? og : null)));
+      }
     });
     const totalRow = h('tr', { class: 'jk-total' }, h('th'), h('td', { class: 'jk-code' }), nameCell('（合　計）'), h('td'),
       ...COLS.map((c) => sumCell(`sum.total.${c}`, (n) => yen(blankZero(total(n, c))))), h('td'));
