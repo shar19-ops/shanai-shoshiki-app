@@ -332,9 +332,29 @@
         if (document.fonts) document.fonts.ready.then(fit);
       }
     } else if (type === 'calc') {
-      el = h('input', { class: 'inp calc' + (f.align === 'left' ? '' : ' num'), readonly: true, tabindex: -1 });
+      // editable：自動計算のまま、手で金額を入れ直せる（経-03 の今回請求額。2026-12-04 ユーザー指定）
+      //   入れた値を優先し（<key>.man に印）、欄を空にすると自動計算に戻る。手で入れた値はほかの計算（消費税など）にも使われる
+      const ed = !!f.editable, manKey = `${key}.man`;
+      el = h('input', { class: 'inp calc' + (ed ? ' calc-ed' : '') + (f.align === 'left' ? '' : ' num'), readonly: !ed, tabindex: ed ? null : -1,
+        inputmode: ed ? 'decimal' : null, title: ed ? '自動計算です。金額を入れると手入力の金額になります（消すと自動計算に戻ります）' : null });
       if (f.align === 'center') el.classList.add('center');
+      if (ed) {
+        el.addEventListener('input', () => {
+          const man = el.value.trim() !== '';
+          values[manKey] = man ? '1' : '';
+          setVal(key, el.value);
+        });
+        el.addEventListener('blur', () => {
+          if (!values[manKey]) { recalc(); return; } // 空にした → 自動計算に戻す
+          const n = toNum(el.value);
+          if (!isNaN(n)) { el.value = fmtNum(n, f.dec ?? 0); setVal(key, el.value); }
+        });
+      }
       calcs.push(() => {
+        if (ed) {
+          el.classList.toggle('calc-man', !!values[manKey]);
+          if (values[manKey]) { if (el !== document.activeElement) el.value = values[key] ?? ''; return; } // 手入力の金額を優先
+        }
         const n = f.calc(getNum, values);
         if (typeof n === 'string') el.value = n;
         else el.value = n == null || isNaN(n) || (n === 0 && !f.showZero) ? '' : fmtNum(n, f.dec ?? 0);
