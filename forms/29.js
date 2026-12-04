@@ -27,6 +27,9 @@ FORM_DEFS['29'] = {
       [{ label: '今回請求額', key: 'konkai', type: 'calc', editable: true, calc: (n) => n('ruikei') - n('ryoshu'), unit: '円', span: 12 },
         { label: '今回請求消費税額', key: 'konkaiTax', type: 'calc', calc: tax('konkai'), unit: '円', span: 12 }],
     ] },
+    // 入力画面だけの注意書き（印刷には出ない。2026-12-04 ユーザー指定）：今回請求額の自動計算と手入力
+    { type: 'custom', render: ({ h }) => h('div', { class: 'no-print scr-note' },
+      '今回請求額は「累計出来高金額 − 前回迄の領収額」で自動計算します。今回の請求額が異なる場合は、金額を手入力してください（欄を空にすると自動計算に戻ります）。') },
     { type: 'free', label: '備考（請求書郵送先）', key: 'biko', lines: 5 },
     { type: 'grid', rows: [
       [{ label: '注　意', span: 3 }, { text: [
