@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026120707"> <!-- 版番号は form.html と同じ -->
+<link rel="stylesheet" href="assets/app.css?v=2026120708"> <!-- 版番号は form.html と同じ -->
 <style>
   .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
   .intro { background: #fff; border-radius: 6px; padding: 12px 16px; font-size: 10pt; line-height: 1.7; margin-bottom: 14px; }
@@ -111,7 +111,7 @@
   <input class="search" type="search" placeholder="帳票名・番号で絞り込み" id="q">
   <div class="list" id="list"></div>
 </div>
-<script src="forms/catalog.js?v=2026120707"></script>
+<script src="forms/catalog.js?v=2026120708"></script>
 <script>
   (function () {
     var list = document.getElementById('list');
@@ -140,11 +140,15 @@
       '見積': '見積書・請求書は準備中です。'
     };
     var WIP = window.KIND_WIP || {}; // 工事中のタブ（catalog.js の KIND_WIP。2026-12-07）
+    // まだ出さないタブ（catalog.js の KIND_HIDDEN）：URL の ?kind= で開いたときだけ出す（覚えている種類がこれなら一般書式に戻す）
+    var HIDDEN = window.KIND_HIDDEN || {};
+    if (HIDDEN[kind] && qkind !== kind) { kind = '一般'; try { localStorage.setItem(KKEY, kind); } catch (e) {} }
     var hintEl = document.querySelector('.cats-hint');
     var HINT = hintEl.textContent;
     function renderKinds() {
       kindsEl.innerHTML = '';
       KINDS.forEach(function (k) {
+        if (HIDDEN[k[0]] && k[0] !== qkind) return; // まだ出さないタブ（URL で直接開いたときだけ出す）
         var b = document.createElement('button');
         b.type = 'button';
         b.textContent = k[1];
