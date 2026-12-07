@@ -130,12 +130,64 @@
       list.forEach((d, i) => { COLS.forEach((k, j) => { d[k] = ''; refs[i][j].value = ''; }); });
       save();
     };
+    // 書き出し・読み込み（2026-12-07 ユーザー指定：PC の入れ替えやバックアップ用）
+    //   CSV（UTF-8・BOM 付き、見出し「行先,経費,明細」）。Excel で開ける。読み込みは今の登録を置き換える
+    const csvCell = (s) => (/[",\r\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s));
+    const exportCsv = () => {
+      const rows = list.filter((d) => d.name || d.cost || d.detail);
+      if (!rows.length) { alert('登録された行先がありません。'); return; }
+      const text = '﻿' + [['行先', '経費', '明細'], ...rows.map((d) => [d.name || '', d.cost || '', d.detail || ''])]
+        .map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+      const t = new Date();
+      const ymd = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`;
+      const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `営業活動報告書_行先の登録_${ymd}.csv` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    // CSV を行ごとの配列に（"…" の中のカンマ・改行・"" に対応）
+    const parseCsv = (text) => {
+      const out = []; let row = [], cur = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; continue; }
+        if (c === '"') q = true;
+        else if (c === ',' || c === '\t') { row.push(cur); cur = ''; }
+        else if (c === '\n') { row.push(cur); out.push(row); row = []; cur = ''; }
+        else if (c !== '\r') cur += c;
+      }
+      if (cur || row.length) { row.push(cur); out.push(row); }
+      return out;
+    };
+    // Excel で開いて保存し直した CSV は Shift_JIS になる → UTF-8 で読んで文字化け（�）があれば Shift_JIS で読み直す
+    const importCsv = (file, enc = 'utf-8') => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        if (enc === 'utf-8' && String(rd.result).includes('�')) { importCsv(file, 'shift_jis'); return; }
+        const rows = parseCsv(String(rd.result).replace(/^﻿/, ''))
+          .filter((r) => r.some((c) => c.trim()) && !(r[0] || '').trim().match(/^行\s*先$/));
+        if (!rows.length) { alert('読み込める行先がありませんでした（「行先,経費,明細」の CSV を選んでください）。'); return; }
+        if (!confirm(`${rows.length} 件の行先を読み込みます。今の登録は置き換わります。よろしいですか？`)) return;
+        list.forEach((d, i) => COLS.forEach((k, j) => {
+          const v = rows[i] ? String(rows[i][j] ?? '').trim() : '';
+          d[k] = k === 'cost' ? fmtCost(v) : v;
+          refs[i][j].value = d[k];
+        }));
+        save();
+        if (rows.length > list.length) alert(`登録できるのは ${DEST_ROWS} 件までです。入りきらなかった ${rows.length - list.length} 件は読み込んでいません。`);
+      };
+      rd.readAsText(file, enc);
+    };
+    const fileIn = h('input', { type: 'file', accept: '.csv,text/csv,.txt', style: 'display:none', onchange: (e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ''; } });
     return h('div', { class: 'no-print ed-panel' },
       h('div', { class: 'ed-head' }, '行先の登録（印刷されません）',
-        h('button', { type: 'button', class: 'ed-clear', onclick: clearAll }, 'すべて消す')),
+        h('span', { class: 'ed-tools' },
+          h('button', { type: 'button', class: 'ed-io', title: '登録した行先を CSV ファイルに保存します（PC の入れ替え・バックアップ用。Excel でも開けます）', onclick: exportCsv }, '書き出し（CSV）'),
+          h('button', { type: 'button', class: 'ed-io', title: '書き出した CSV ファイルを読み込みます（今の登録は置き換わります）', onclick: () => fileIn.click() }, '読み込み'),
+          h('button', { type: 'button', class: 'ed-clear', onclick: clearAll }, 'すべて消す'), fileIn)),
       h('div', { class: 'ed-note' }, 'よく行く行先と、その経費・費用明細を登録してください。帳票の「行先」の欄に登録した名前を入れる（候補から選ぶ）と、経費と費用明細が自動で入ります。登録にない行先も手入力できます。',
         h('br'), '登録した内容はこのパソコンのブラウザに保存され、週をまたいで使えます（「クリア」でも消えません）。経費は「389*2」のような掛け算でも入れられます。',
-        h('br'), h('b', null, 'Excel からまとめて登録'), '：Excel で「行先・経費・明細」の3列（何行でも）を選んでコピーし、1行目の「行先」の欄をクリックして貼り付け（Ctrl＋V）。'),
+        h('br'), h('b', null, 'Excel からまとめて登録'), '：Excel で「行先・経費・明細」の3列（何行でも）を選んでコピーし、1行目の「行先」の欄をクリックして貼り付け（Ctrl＋V）。',
+        h('br'), h('b', null, 'PC の入れ替え・バックアップ'), '：「書き出し（CSV）」でファイルに保存し、新しい PC で「読み込み」。'),
       h('table', { class: 'grid dense ed-table' },
         h('colgroup', null, h('col', { style: 'width:6%' }), h('col', { style: 'width:28%' }), h('col', { style: 'width:14%' }), h('col')),
         h('thead', null, h('tr', null, h('th', null, 'No.'), h('th', null, '行　先'), h('th', null, '経　費'), h('th', null, '費用明細'))),
