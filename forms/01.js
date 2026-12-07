@@ -83,22 +83,59 @@
     const list = loadDests();
     while (list.length < DEST_ROWS) list.push({ name: '', cost: '', detail: '' });
     const save = () => { saveDests(list.filter((d) => d.name || d.cost || d.detail)); refreshList(); };
+    const COLS = ['name', 'cost', 'detail'];
+    const refs = []; // refs[i][j]：i 行目・j 列目（行先・経費・明細）の入力欄
+    const fmtCost = (s) => { const n = costNum(s); return n != null && !/[*×xX]/.test(String(s)) ? yen(n) : String(s ?? '').trim(); };
+    // Excel からの貼り付け（2026-12-07 ユーザー指定）：タブ・改行を含む文字列は、貼った欄から右・下へ順に入れる
+    //   元の Excel の「行先・経費・明細」の3列をそのままコピーして貼れる。見出しの行（行先・経費…）と空の行は飛ばす
+    const onPaste = (i0, j0) => (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return; // 1つの値だけなら普通に貼り付け
+      e.preventDefault();
+      const lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n')
+        .map((ln) => ln.split('\t'))
+        .filter((cells) => cells.some((c) => c.trim()) && !(cells[0] || '').trim().match(/^行\s*先$/));
+      let over = 0;
+      lines.forEach((cells, k) => {
+        const i = i0 + k;
+        if (i >= list.length) { over++; return; }
+        cells.forEach((v, c) => {
+          const j = j0 + c;
+          if (j >= COLS.length) return;
+          const val = COLS[j] === 'cost' ? fmtCost(v) : v.trim();
+          list[i][COLS[j]] = val;
+          refs[i][j].value = val;
+        });
+      });
+      save();
+      if (over) alert(`登録できるのは ${DEST_ROWS} 件までです。入りきらなかった ${over} 行は登録していません。`);
+    };
     const tb = h('tbody');
     list.forEach((d, i) => {
       const inp = (k, attrs) => h('input', { class: 'inp', type: 'text', value: d[k] || '', ...attrs,
         oninput: (e) => { d[k] = e.target.value; save(); } });
       const costIn = inp('cost', { class: 'inp num', inputmode: 'decimal', placeholder: i === 0 ? '例：389*2' : '' });
       costIn.addEventListener('blur', () => { const n = costNum(costIn.value); if (n != null && !/[*×xX]/.test(costIn.value)) { costIn.value = yen(n); d.cost = costIn.value; save(); } });
+      const nameIn = inp('name', { placeholder: i === 0 ? '例：〇〇建設' : '' });
+      const detailIn = inp('detail', { placeholder: i === 0 ? '例：〇〇駅～〇〇駅（往復・路線）' : '' });
+      refs[i] = [nameIn, costIn, detailIn];
+      refs[i].forEach((el, j) => el.addEventListener('paste', onPaste(i, j)));
       tb.append(h('tr', null,
         h('td', { class: 'ed-no' }, String(i + 1)),
-        h('td', null, inp('name', { placeholder: i === 0 ? '例：〇〇建設' : '' })),
-        h('td', null, costIn),
-        h('td', null, inp('detail', { placeholder: i === 0 ? '例：〇〇駅～〇〇駅（往復・路線）' : '' }))));
+        h('td', null, nameIn), h('td', null, costIn), h('td', null, detailIn)));
     });
+    // すべて消す（貼り直す前など）
+    const clearAll = () => {
+      if (!confirm('登録した行先をすべて消します。よろしいですか？')) return;
+      list.forEach((d, i) => { COLS.forEach((k, j) => { d[k] = ''; refs[i][j].value = ''; }); });
+      save();
+    };
     return h('div', { class: 'no-print ed-panel' },
-      h('div', { class: 'ed-head' }, '行先の登録（印刷されません）'),
+      h('div', { class: 'ed-head' }, '行先の登録（印刷されません）',
+        h('button', { type: 'button', class: 'ed-clear', onclick: clearAll }, 'すべて消す')),
       h('div', { class: 'ed-note' }, 'よく行く行先と、その経費・費用明細を登録してください。帳票の「行先」の欄に登録した名前を入れる（候補から選ぶ）と、経費と費用明細が自動で入ります。登録にない行先も手入力できます。',
-        h('br'), '登録した内容はこのパソコンのブラウザに保存され、週をまたいで使えます（「クリア」でも消えません）。経費は「389*2」のような掛け算でも入れられます。'),
+        h('br'), '登録した内容はこのパソコンのブラウザに保存され、週をまたいで使えます（「クリア」でも消えません）。経費は「389*2」のような掛け算でも入れられます。',
+        h('br'), h('b', null, 'Excel からまとめて登録'), '：Excel で「行先・経費・明細」の3列（何行でも）を選んでコピーし、1行目の「行先」の欄をクリックして貼り付け（Ctrl＋V）。'),
       h('table', { class: 'grid dense ed-table' },
         h('colgroup', null, h('col', { style: 'width:6%' }), h('col', { style: 'width:28%' }), h('col', { style: 'width:14%' }), h('col')),
         h('thead', null, h('tr', null, h('th', null, 'No.'), h('th', null, '行　先'), h('th', null, '経　費'), h('th', null, '費用明細'))),
