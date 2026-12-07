@@ -360,6 +360,16 @@
         else el.value = n == null || isNaN(n) || (n === 0 && !f.showZero) ? '' : fmtNum(n, f.dec ?? 0);
         values[key] = el.value;
       });
+      // fit：自動計算の値が入りきらないときは文字を小さく（下限 5.5pt。営-01 の合計。2026-12-07）
+      if (f.fit) {
+        const shrink = () => {
+          el.style.fontSize = '';
+          if (!el.value || !el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return;
+          let pt = parseFloat(getComputedStyle(el).fontSize) * 0.75;
+          while (el.scrollWidth > el.clientWidth + 1 && pt > 5.5) { pt -= 0.25; el.style.fontSize = pt + 'pt'; }
+        };
+        calcs.push(() => requestAnimationFrame(shrink));
+      }
     } else {
       const isNum = type === 'number' || type === 'money';
       el = h('input', {

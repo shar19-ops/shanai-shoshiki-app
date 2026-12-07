@@ -10,6 +10,8 @@
   const DAYS = 7;
   const ROWS = DAYS * PER;
   const groupOf = (r) => Math.floor((r - 1) / PER) + 1;
+  // 表の経費の合計（交通費として内訳に入る）
+  const costSum = (n) => { let s = 0; for (let r = 1; r <= ROWS; r++) s += n(`d.${r}.cost`); return s; };
   // 週の開始日から g 日目（1始まり）の日付。未入力なら null
   const dayOf = (v, g) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.week || '')) return null;
@@ -76,7 +78,7 @@
     kids.flat().forEach((c) => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
     return e;
   };
-  // 行先の登録の表は、用紙の外（画面の下）に置く（印刷しない。元の Excel の「印刷範囲の外の表」にあたる）
+  // 行先の登録の表（印刷しない。元の Excel の「印刷範囲の外の表」にあたる）。小窓（dialog）の中に置く
   const destPanel = () => {
     const list = loadDests();
     while (list.length < DEST_ROWS) list.push({ name: '', cost: '', detail: '' });
@@ -95,7 +97,7 @@
     });
     return h('div', { class: 'no-print ed-panel' },
       h('div', { class: 'ed-head' }, '行先の登録（印刷されません）'),
-      h('div', { class: 'ed-note' }, 'よく行く行先と、その経費・費用明細を登録してください。上の表の「行先」に登録した名前を入れる（候補から選ぶ）と、経費と費用明細が自動で入ります。登録にない行先も手入力できます。',
+      h('div', { class: 'ed-note' }, 'よく行く行先と、その経費・費用明細を登録してください。帳票の「行先」の欄に登録した名前を入れる（候補から選ぶ）と、経費と費用明細が自動で入ります。登録にない行先も手入力できます。',
         h('br'), '登録した内容はこのパソコンのブラウザに保存され、週をまたいで使えます（「クリア」でも消えません）。経費は「389*2」のような掛け算でも入れられます。'),
       h('table', { class: 'grid dense ed-table' },
         h('colgroup', null, h('col', { style: 'width:6%' }), h('col', { style: 'width:28%' }), h('col', { style: 'width:14%' }), h('col')),
@@ -120,10 +122,17 @@
   FORM_DEFS['01'] = {
     code: '営-01', hokan: '非管理', title: '営業活動報告書', subtitle: '（行先・経費）',
     selfStamp: '発行', // 本人欄（デート印を押す欄）
+    // 行先の登録は、ツールバーの「行先の登録」ボタンで開く小窓（dialog）に置く
+    //   画面の下に縦長の表を置くと、印刷では隠していても白紙の2ページ目が出た（2026-12-07）→ 小窓なら紙面に影響しない
     setup: (ctx) => {
       bindDests(ctx);
-      const app = document.getElementById('app');
-      if (app && !app.querySelector('.ed-panel')) app.append(destPanel());
+      if (document.querySelector('.ed-dialog')) return;
+      const dlg = h('dialog', { class: 'ed-dialog no-print' }, destPanel(),
+        h('div', { class: 'ed-btns' }, h('button', { type: 'button', onclick: () => dlg.close() }, '閉じる')));
+      document.body.append(dlg);
+      const btn = h('button', { type: 'button', class: 'tb-attach', title: 'よく行く行先と、その経費・費用明細を登録します（印刷されません）', onclick: () => dlg.showModal() }, '行先の登録');
+      const printBtn = document.querySelector('.toolbar button.primary');
+      if (printBtn) printBtn.before(btn);
     },
     meta: [
       { label: '週の開始日（月）', key: 'week', type: 'date' },
@@ -139,16 +148,20 @@
           { label: '月日', key: 'md', w: 7, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? `${d.getMonth() + 1}/${d.getDate()}` : ''; } },
           { label: '曜', key: 'dow', w: 4, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? '日月火水木金土'[d.getDay()] : DOW[groupOf(r) - 1]; } },
           { label: '行　先', key: 'dest', w: 18, fit: true },
-          { label: '実施報告', key: 'report', w: 37, fit: true },
-          { label: '経費', key: 'cost', w: 10, type: 'money' },
-          { label: '費用明細', key: 'detail', w: 24, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく
+          { label: '実施報告', key: 'report', w: 35, fit: true },
+          // 2026-12-07 ユーザー指定：経費は 10,000 円台まで入る幅にして、そのぶん費用明細を広く。入りきらない金額は文字を小さく（fit）
+          { label: '経費', key: 'cost', w: 7.5, type: 'money', fit: true },
+          { label: '費用明細', key: 'detail', w: 28.5, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく
         ],
-        foot: [[{ label: '合　計', span: 4 }, { sum: 'cost' }, { label: '', lbl: false }]],
+        // 合計 ＝ 交通費（経費の合計）＋ その他（元の Excel と同じ。2026-12-07 ユーザー指定）
+        foot: [[{ label: '合　計', span: 4 }, { key: 'total', type: 'calc', fit: true, calc: (n) => costSum(n) + n('other') }, { label: '', lbl: false }]],
       },
       { type: 'row', items: [
-        { type: 'notes', items: ['※ 1週間ごとに回送すること。', '※ 月日・曜日は、週の開始日から自動で入ります。'] },
+        { type: 'notes', items: ['※ 1週間ごとに回送すること。', '※ 月日・曜日は、週の開始日から自動で入ります。',
+          '※ 交通費は、経費の合計が自動で入ります。電話代など経費の欄に入れない費用は、内訳の「その他」に記入してください（合計に含まれます）。'] },
         { type: 'grid', w: 45, rows: [
-          [{ label: '内訳', span: 4, rs: 2 }, { label: '交通費', key: 'kotsu', type: 'money', unit: '円', span: 20, lw: 6 }],
+          // 交通費は経費の合計（自動）。その他は手入力
+          [{ label: '内訳', span: 4, rs: 2 }, { label: '交通費', key: 'kotsu', type: 'calc', calc: (n) => costSum(n), unit: '円', span: 20, lw: 6 }],
           [{ label: 'その他', key: 'other', type: 'money', unit: '円', span: 20, lw: 6 }],
         ] },
       ] },
