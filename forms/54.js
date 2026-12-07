@@ -57,6 +57,12 @@
       { label: '期間', key: 'period', type: 'calc', align: 'left', calc: (n, v) => period(v), cls: 'newline', w: 60 },
     ],
     stamps: [{ boxes: ['承認', '確認', '確認', '発行者'] }],
+    // 2026-12-07 ユーザー指定：営-01 と同じ仕組み。ツールバーの「件名の登録」で 件名（略称）・経費・費用明細 を登録し、
+    //   件名（略称）の欄で選ぶと経費・費用明細を自動入力（手入力・修正可）。Excel の貼り付け・CSV の書き出し・読み込みも。共通部品 assets/dests.js
+    setup: (ctx) => {
+      if (window.YDests) YDests.setup(ctx, { storeKey: 'shoshiki:54:subjects', dlId: 'dl_nippo54_subjects', table: 'd', rows: DAYS * PER, keyCol: 'subject', costCol: 'cost', detailCol: 'detail',
+        noun: '件名', nameLabel: '件名（略称）', headerWords: ['件名', '件名（略称）'], fileBase: '日報_件名の登録', example: '例：〇〇ビル新築' });
+    },
     blocks: [
       // 区分は見出しの下に値（予定／実施）を置く
       { type: 'grid', dense: true, rowH: 7.5, rows: [ // 行の高さは通常の1.5倍
