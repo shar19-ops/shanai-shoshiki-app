@@ -2334,3 +2334,19 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 | ハッシュ | 内容 |
 |---|---|
 | `39b3690` | PR #260 書き出し・読み込み |
+
+## 2026-12-07: 工-02 日報：件名の登録から経費・費用明細を自動入力（営-01 と共通部品に）（PR #262）
+
+- ユーザー指定：工-02 日報にも営-01 と同じ機能を。質問して決めたこと：選ぶ欄は 件名（略称）（日報に行先の列はない）、貼り付け・すべて消す・CSV の書き出し・読み込みも全部
+- 営-01 の `forms/01.js` にあった登録・自動入力・貼り付け・CSV の処理を、共通部品 `assets/dests.js`（`window.YDests.setup(ctx, opts)`）に移した
+  - opts：`storeKey`・`dlId`・`table`・`rows`・`keyCol`・`costCol`・`detailCol`・`noun`（行先／件名）・`nameLabel`・`headerWords`（貼り付け・読み込みで飛ばす見出し）・`fileBase`・`example`
+  - 営-01：`storeKey: 'shoshiki:01:dests'`（前と同じなので今の登録はそのまま）、keyCol `dest`
+  - 工-02（`forms/54.js` の setup）：`storeKey: 'shoshiki:54:subjects'`、keyCol `subject`、ボタン「件名の登録」、書き出し `日報_件名の登録_YYYYMMDD.csv`
+  - `form.html` で `assets/dests.js` を読み込む
+- **Write ツールで書いた JS の `'\ufeff'`・`'\ufffd'` が実際の文字（BOM・置換文字）になっていた** → Python でエスケープに戻した。エスケープを含むファイルは書いたあと確かめる
+- 確認：営-01・工-02 とも 貼り付けで登録 → 選ぶと経費・明細 → 書き出し、印刷 1 ページ、ほかの帳票にボタンが出ない、JS エラーなし（ダミーデータ。Playwright のダウンロード先に残った CSV は削除）
+- 版番号 `2026120706`。Excel：帳票一覧（工-02・営-01）・修正指示書 No.210
+
+| ハッシュ | 内容 |
+|---|---|
+| `8257c57` | PR #262 共通部品 dests.js、工-02 の件名の登録 |
