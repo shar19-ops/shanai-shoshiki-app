@@ -5,14 +5,22 @@
 FORM_DEFS['58'] = {
   code: '総-05', hokan: '総務部', title: '代表者印（本店長）・会社印使用届',
   selfStamp: '発行者', // 本人欄（デート印を押す欄）
-  meta: [{ label: '提出日', key: 'date', type: 'date' }],
+  // 提出日の下に事業所（本店を除く支店から選ぶ）と発行者（2026-12-08 ユーザー指定。総-04 と同じ）
+  meta: [
+    // 3つの入力欄は同じ幅（fixw）にして、左右の端をそろえる
+    { label: '提出日', key: 'date', type: 'date', w: 40, cls: 'fixw' },
+    { label: '事業所', key: 'office', type: 'select', options: ['横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 40, cls: 'fixw' },
+    // 見出しは「発行者」（提出日・事業所と同じ3文字で入力欄の位置をそろえる。2026-12-08 ユーザー指定）
+    { label: '発行者', key: 'issuer', w: 40, cls: 'fixw' },
+  ],
   stamps: [
     { boxes: ['承認印'] },
     { label: '発行者', boxes: ['支店長印', '部・課長', '発行者'] },
   ],
   bottomStamps: [{ label: '総務部', boxes: ['部長', '処理', '受付'] }],
   blocks: [
-    { type: 'para', text: '総務部長　殿' },
+    // 宛先は大きく太く（埋もれて分かりにくいので。2026-12-08 ユーザー指定）
+    { type: 'para', text: '総務部長　殿', style: 'font-size:13pt;font-weight:bold;letter-spacing:.15em;margin:1mm 0 2mm' },
     { type: 'para', text: '次のとおり「代表者印（本店長）・会社印」の使用を届け出します。' },
     // A4 にしたので行を高めに（手書きもしやすいように）
     { type: 'grid', lw: 4, rowH: 15, rows: [
