@@ -5,7 +5,12 @@
 FORM_DEFS['57'] = {
   code: '総-04', hokan: '総務部', title: '代表者印（社長）・会社印使用届',
   selfStamp: '発行者', // 本人欄（デート印を押す欄）
-  meta: [{ label: '提出日', key: 'date', type: 'date' }],
+  // 提出日の下に事業所（本店を除く支店から選ぶ）と発行者氏名（2026-12-08 ユーザー指定）
+  meta: [
+    { label: '提出日', key: 'date', type: 'date' },
+    { label: '事業所', key: 'office', type: 'select', options: ['横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 40 },
+    { label: '発行者氏名', key: 'issuer', w: 50 },
+  ],
   stamps: [
     { boxes: ['承認印', '本店長'] },
     { label: '発行者', boxes: ['支店長印', '部・課長', '発行者'] },
