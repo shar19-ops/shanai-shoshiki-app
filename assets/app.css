@@ -251,6 +251,14 @@ table.grid.dense tr.thin .inp { font-size: 7.5pt; min-height: 4mm; }
 .inp.num { text-align: right; font-variant-numeric: tabular-nums; }
 .inp.center { text-align: center; }
 .inp.calc { background: transparent; }
+/* 営-01 行先の登録（用紙の外・画面の下。印刷しない。2026-12-07） */
+.ed-panel { width: 210mm; max-width: calc(100% - 16px); margin: 6mm auto 12mm; padding: 4mm 5mm; background: #fff; border: 2px solid #f0b46a; border-radius: 6px; box-sizing: border-box; }
+.ed-panel .ed-head { font-weight: bold; font-size: 12pt; color: #7a3d00; margin-bottom: 1.5mm; }
+.ed-panel .ed-note { font-size: 9.5pt; line-height: 1.5; color: #7a3d00; margin-bottom: 2mm; }
+.ed-panel table.ed-table td { height: 6.5mm; padding: 0; }
+.ed-panel table.ed-table td.ed-no { text-align: center; font-size: 8.5pt; color: #666; }
+.ed-panel table.ed-table .inp { min-height: 0; height: 6.5mm; }
+@media print { .ed-panel { display: none !important; } }
 /* editable の自動計算（経-03 の今回請求額）：入力できる欄と同じ色。手で入れた金額は画面だけ茶色の文字（印刷は黒。2026-12-04） */
 .inp.calc.calc-ed { background: var(--input-bg); }
 @media screen { .inp.calc.calc-man { color: #b35400; font-weight: bold; } }

@@ -1,35 +1,152 @@
 // 営業活動報告書（行先・経費）— 1週間ごとに回送
+// 2026-12-07 ユーザー指定（営業から改修要望。実際に使っている Excel「【営業活動報告書】 のコピー.xlsx」を参考）：
+//   ・1日分を5行に（7日 × 5行 = 35行）
+//   ・行先を印刷しない表（行先の登録）に各自登録し、行先の欄で選ぶと経費と費用明細が自動で入る。手入力もできる
+//   登録した行先はこのパソコンのブラウザに保存（帳票の下書きとは別。クリアしても消えない。週をまたいで使う）
+//   ※ 登録の中身（駅名・運賃など）は個人のデータなので、このリポジトリには入れない
 (function () {
   const DOW = ['月', '火', '水', '木', '金', '土', '日'];
-  // 週の開始日から r 行目（1始まり）の日付。未入力なら null
-  const dayOf = (v, r) => {
+  const PER = 5;          // 1日あたりの行数
+  const DAYS = 7;
+  const ROWS = DAYS * PER;
+  const groupOf = (r) => Math.floor((r - 1) / PER) + 1;
+  // 週の開始日から g 日目（1始まり）の日付。未入力なら null
+  const dayOf = (v, g) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.week || '')) return null;
-    const d = new Date(v.week + 'T00:00'); d.setDate(d.getDate() + r - 1); return d;
+    const d = new Date(v.week + 'T00:00'); d.setDate(d.getDate() + g - 1); return d;
   };
+
+  // ---------- 行先の登録（印刷しない。このパソコンのブラウザに保存） ----------
+  const DEST_KEY = 'shoshiki:01:dests';
+  const DEST_ROWS = 30;
+  const loadDests = () => {
+    try { const a = JSON.parse(localStorage.getItem(DEST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  };
+  const saveDests = (a) => { try { localStorage.setItem(DEST_KEY, JSON.stringify(a)); } catch (e) { /* noop */ } };
+  // 経費の欄は「389*2」のような掛け算も入れられる（元の Excel の書き方）
+  const costNum = (s) => {
+    const t = String(s ?? '').replace(/[,，\s円¥￥]/g, '').replace(/[０-９]/g, (c) => String('０１２３４５６７８９'.indexOf(c)));
+    const m = /^(\d+)(?:[*×xX](\d+))?$/.exec(t);
+    return m ? Number(m[1]) * (m[2] ? Number(m[2]) : 1) : null;
+  };
+  const yen = (n) => (n == null ? '' : n.toLocaleString('ja-JP'));
+  const DL_ID = 'dl_eigyo01_dests';
+  const refreshList = () => {
+    let dl = document.getElementById(DL_ID);
+    if (!dl) { dl = document.createElement('datalist'); dl.id = DL_ID; document.body.append(dl); }
+    dl.innerHTML = '';
+    loadDests().filter((d) => d && d.name).forEach((d) => {
+      const o = document.createElement('option');
+      o.value = d.name;
+      o.label = [d.cost !== '' && costNum(d.cost) != null ? yen(costNum(d.cost)) + '円' : '', d.detail || ''].filter(Boolean).join('　');
+      dl.append(o);
+    });
+  };
+
+  // 行先の欄に、登録した行先を候補として出し、選ぶ（登録と同じ名前になる）と経費・費用明細を入れる
+  function bindDests({ inputs, setVal }) {
+    refreshList();
+    for (let r = 1; r <= ROWS; r++) {
+      const el = inputs[`d.${r}.dest`];
+      if (!el) continue;
+      el.setAttribute('list', DL_ID);
+      const apply = () => {
+        const d = loadDests().find((x) => x && x.name && x.name === el.value.trim());
+        if (!d) return; // 登録にない行先は手入力のまま（経費・明細も手で入れる）
+        const c = costNum(d.cost);
+        const pairs = [[`d.${r}.cost`, c == null ? '' : yen(c)], [`d.${r}.detail`, d.detail || '']];
+        // 値を入れてから input を送る（費用明細の文字の大きさ合わせ fit2 が働くように）
+        pairs.forEach(([k, v]) => { const t = inputs[k]; if (t && 'value' in t) { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } setVal(k, v); });
+      };
+      el.addEventListener('change', apply);
+      el.addEventListener('input', (e) => { if (!e.inputType || e.inputType === 'insertReplacementText') apply(); }); // 候補から選んだとき
+    }
+  }
+
+  // 小さな要素作成（setup では app.js の h を受け取らないので）
+  const h = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (v == null || v === false) return;
+      if (k === 'class') e.className = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    });
+    kids.flat().forEach((c) => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    return e;
+  };
+  // 行先の登録の表は、用紙の外（画面の下）に置く（印刷しない。元の Excel の「印刷範囲の外の表」にあたる）
+  const destPanel = () => {
+    const list = loadDests();
+    while (list.length < DEST_ROWS) list.push({ name: '', cost: '', detail: '' });
+    const save = () => { saveDests(list.filter((d) => d.name || d.cost || d.detail)); refreshList(); };
+    const tb = h('tbody');
+    list.forEach((d, i) => {
+      const inp = (k, attrs) => h('input', { class: 'inp', type: 'text', value: d[k] || '', ...attrs,
+        oninput: (e) => { d[k] = e.target.value; save(); } });
+      const costIn = inp('cost', { class: 'inp num', inputmode: 'decimal', placeholder: i === 0 ? '例：389*2' : '' });
+      costIn.addEventListener('blur', () => { const n = costNum(costIn.value); if (n != null && !/[*×xX]/.test(costIn.value)) { costIn.value = yen(n); d.cost = costIn.value; save(); } });
+      tb.append(h('tr', null,
+        h('td', { class: 'ed-no' }, String(i + 1)),
+        h('td', null, inp('name', { placeholder: i === 0 ? '例：〇〇建設' : '' })),
+        h('td', null, costIn),
+        h('td', null, inp('detail', { placeholder: i === 0 ? '例：〇〇駅～〇〇駅（往復・路線）' : '' }))));
+    });
+    return h('div', { class: 'no-print ed-panel' },
+      h('div', { class: 'ed-head' }, '行先の登録（印刷されません）'),
+      h('div', { class: 'ed-note' }, 'よく行く行先と、その経費・費用明細を登録してください。上の表の「行先」に登録した名前を入れる（候補から選ぶ）と、経費と費用明細が自動で入ります。登録にない行先も手入力できます。',
+        h('br'), '登録した内容はこのパソコンのブラウザに保存され、週をまたいで使えます（「クリア」でも消えません）。経費は「389*2」のような掛け算でも入れられます。'),
+      h('table', { class: 'grid dense ed-table' },
+        h('colgroup', null, h('col', { style: 'width:6%' }), h('col', { style: 'width:28%' }), h('col', { style: 'width:14%' }), h('col')),
+        h('thead', null, h('tr', null, h('th', null, 'No.'), h('th', null, '行　先'), h('th', null, '経　費'), h('th', null, '費用明細'))),
+        tb));
+  };
+
+  // 前の作り（1日1行、表のキー days.1〜7）で保存した下書き・ファイルは、各日の1行目（d.1・d.6…）に引き継ぐ
+  const migrate = { type: 'custom', render: ({ h, values, setVal }) => {
+    const old = Object.keys(values).filter((k) => /^days\.\d+\./.test(k));
+    if (old.length && !Object.keys(values).some((k) => /^d\.\d+\./.test(k))) {
+      old.forEach((k) => {
+        const m = /^days\.(\d+)\.(.+)$/.exec(k);
+        if (+m[1] >= 1 && +m[1] <= DAYS) values[`d.${(+m[1] - 1) * PER + 1}.${m[2]}`] = values[k];
+        delete values[k];
+      });
+      setTimeout(() => setVal('_v01', '2'), 0); // 置き換えた内容を保存
+    }
+    return h('div', { style: 'display:none' });
+  } };
+
   FORM_DEFS['01'] = {
     code: '営-01', hokan: '非管理', title: '営業活動報告書', subtitle: '（行先・経費）',
     selfStamp: '発行', // 本人欄（デート印を押す欄）
+    setup: (ctx) => {
+      bindDests(ctx);
+      const app = document.getElementById('app');
+      if (app && !app.querySelector('.ed-panel')) app.append(destPanel());
+    },
     meta: [
       { label: '週の開始日（月）', key: 'week', type: 'date' },
       { label: '氏名', key: 'name', w: 40 },
     ],
     stamps: [{ boxes: ['承認', '経理部長', '本部長', '部店長', '発行'] }],
     blocks: [
+      migrate,
       {
-        type: 'table', key: 'days', rows: 7, rowH: 26,
+        type: 'table', key: 'd', rows: ROWS, groupRows: PER, groupCopy: true, rowH: 5.3, headH: 6, dense: true,
         columns: [
-          // 月日は週の開始日から自動記入（未入力なら空欄）。曜日は日付があれば実際の曜日、なければ月〜日
-          { label: '月日', key: 'md', w: 9, align: 'center', rowCalc: (r, v) => { const d = dayOf(v, r); return d ? `${d.getMonth() + 1}/${d.getDate()}` : ''; } },
-          { label: '曜', key: 'dow', w: 4, align: 'center', rowCalc: (r, v) => { const d = dayOf(v, r); return d ? '日月火水木金土'[d.getDay()] : DOW[r - 1]; } },
-          { label: '行　先', key: 'dest', w: 20, type: 'textarea', plain: true },
-          { label: '実施報告', key: 'report', w: 36, type: 'textarea', plain: true },
-          { label: '経費', key: 'cost', w: 11, type: 'money' },
-          { label: '費用明細', key: 'detail', w: 20, type: 'textarea', plain: true },
+          // 月日は週の開始日から自動記入（未入力なら空欄）。曜日は日付があれば実際の曜日、なければ月〜日。1日分（5行）をまとめて表示
+          { label: '月日', key: 'md', w: 7, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? `${d.getMonth() + 1}/${d.getDate()}` : ''; } },
+          { label: '曜', key: 'dow', w: 4, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? '日月火水木金土'[d.getDay()] : DOW[groupOf(r) - 1]; } },
+          { label: '行　先', key: 'dest', w: 18, fit: true },
+          { label: '実施報告', key: 'report', w: 37, fit: true },
+          { label: '経費', key: 'cost', w: 10, type: 'money' },
+          { label: '費用明細', key: 'detail', w: 24, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく
         ],
         foot: [[{ label: '合　計', span: 4 }, { sum: 'cost' }, { label: '', lbl: false }]],
       },
       { type: 'row', items: [
-        { type: 'notes', items: ['※ 1週間ごとに回送すること。'] },
+        { type: 'notes', items: ['※ 1週間ごとに回送すること。', '※ 月日・曜日は、週の開始日から自動で入ります。'] },
         { type: 'grid', w: 45, rows: [
           [{ label: '内訳', span: 4, rs: 2 }, { label: '交通費', key: 'kotsu', type: 'money', unit: '円', span: 20, lw: 6 }],
           [{ label: 'その他', key: 'other', type: 'money', unit: '円', span: 20, lw: 6 }],
