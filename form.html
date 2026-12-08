@@ -12,22 +12,49 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
 <!-- ?v= は版番号。更新したら上げる（ブラウザ・iPad のホーム画面が古いファイルを使い続けないように） -->
-<link rel="stylesheet" href="assets/app.css?v=2026120803">
+<link rel="stylesheet" href="assets/app.css?v=2026120804">
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/app.js?v=2026120803"></script>
-<script src="assets/codes.js?v=2026120803"></script>
-<script src="assets/date-stamp.js?v=2026120803"></script>
-<script src="assets/master.js?v=2026120803"></script> <!-- 得意先・担当者マスタ（工-04・営-06・営-08） -->
-<script src="assets/goals.js?v=2026120803"></script> <!-- 月安全衛生目標（本-安全-A0001） -->
-<script src="assets/dests.js?v=2026120803"></script> <!-- 行先・件名の登録と経費・費用明細の自動入力（営-01・工-02） -->
+<script src="assets/app.js?v=2026120804"></script>
+<script src="assets/codes.js?v=2026120804"></script>
+<script src="assets/date-stamp.js?v=2026120804"></script>
+<script src="assets/master.js?v=2026120804"></script> <!-- 得意先・担当者マスタ（工-04・営-06・営-08） -->
+<script src="assets/goals.js?v=2026120804"></script> <!-- 月安全衛生目標（本-安全-A0001） -->
+<script src="assets/dests.js?v=2026120804"></script> <!-- 行先・件名の登録と経費・費用明細の自動入力（営-01・工-02） -->
 <script>
   // ?id=04 → forms/04.js を読み込んでから描画
+  var VER = '2026120804'; // 版番号（上の ?v= と同じ）
   (function () {
-    var V = '2026120803'; // 版番号（上の ?v= と同じ）
     var id = new URLSearchParams(location.search).get('id') || '';
-    if (!/^[0-9A-Za-z_-]+$/.test(id)) { document.getElementById('app').textContent = '帳票IDが不正です'; return; }
+    var app = document.getElementById('app');
+    // .yfmt をダブルクリックで開いたとき（アプリとしてインストールした Edge・Chrome。manifest.json の file_handlers）：
+    //   form.html が id なしで開くので、ファイルの中の form の帳票を読み込み、ファイルの内容は app.js（applyLaunch）が入れる（2026-12-08）
+    if (!id && 'launchQueue' in window) {
+      app.textContent = 'ファイルを開いています…';
+      var waiting = setTimeout(function () { app.textContent = '帳票IDが不正です'; }, 3000);
+      window.launchQueue.setConsumer(function (params) {
+        if (!params || !params.files || !params.files.length) return;
+        clearTimeout(waiting);
+        var hd = params.files[0];
+        hd.getFile().then(function (f) { return f.text().then(function (text) { return { f: f, text: text }; }); }).then(function (r) {
+          var data = null;
+          try { data = JSON.parse(r.text); } catch (e) { data = null; }
+          var fid = data && data.form ? String(data.form) : '';
+          if (!/^[0-9A-Za-z_-]+$/.test(fid) || !data.values || typeof data.values !== 'object') { app.textContent = 'Y-Formatで保存したファイルとして読み込めませんでした（' + r.f.name + '）'; return; }
+          window.__yLaunch = { data: data, handle: hd, name: r.f.name };
+          history.replaceState(null, '', 'form.html?id=' + encodeURIComponent(fid));
+          app.textContent = '';
+          load(fid);
+        }).catch(function () { app.textContent = 'ファイルを読み込めませんでした'; });
+      });
+      return;
+    }
+    if (!/^[0-9A-Za-z_-]+$/.test(id)) { app.textContent = '帳票IDが不正です'; return; }
+    load(id);
+  })();
+  function load(id) {
+    var V = VER;
     var s = document.createElement('script');
     s.src = 'forms/' + id + '.js?v=' + V;
     // 帳票のファイルが FORM_NEEDS を指定していれば（共通の定義を持つ帳票。本-購買-A0002-1〜3）、それを順に読み込んでから描画
@@ -44,7 +71,9 @@
     };
     s.onerror = function () { document.getElementById('app').textContent = '帳票が見つかりません: ' + id; };
     document.body.appendChild(s);
-  })();
+  }
+  // アプリとしてインストールできるように（キャッシュはしない）
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
 </html>

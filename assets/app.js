@@ -1528,12 +1528,25 @@
         h('div', { class: 'f-ver' }, `${pd.code}　${pd.title}` + (pd.seitei ? `　　${pd.seitei}制定　　${pd.kaitei || pd.seitei}最終改訂` : '') + hokanText(pd))));
   }
 
-  // ---------- JSONファイルへの保存・読み込み（def.fileIO） ----------
-  // 中身は { form, code, title, savedAt, values }。開いた（保存した）ファイルは覚えておき、次の保存はそのファイルに上書き
+  // ---------- ファイルへの保存・読み込み（def.fileIO） ----------
+  // 中身は { form, code, title, savedAt, values }（JSON）。開いた（保存した）ファイルは覚えておき、次の保存はそのファイルに上書き
   //   （File System Access API のある Chrome・Edge。ないブラウザはダウンロード・ファイル選択で代用）
+  // 拡張子は Y-Format 専用の .yfmt（2026-12-08 ユーザー指定）。アプリとしてインストールすると .yfmt をダブルクリックで開ける
+  //   （manifest.json の file_handlers → form.html が受け取り、ファイルの form の帳票を開く → applyLaunch）
+  //   def.fileExt: 'json' の帳票は .json のまま（工-10 作図依頼書：CAD部の作図予定表アプリが .json を取り込むため）
+  //   前に保存した .json も「ファイルを開く」・ドロップで開ける（次の保存は .yfmt で保存先を聞く）
   let fileHandle = null;
   let handleBase = ''; // fileHandle を選んだ・開いたときの fileBase の名前
-  const JSON_TYPES = [{ description: 'JSONファイル', accept: { 'application/json': ['.json'] } }];
+  const OPEN_TYPES = [{ description: 'Y-Formatのファイル', accept: { 'application/x-yformat': ['.yfmt'], 'application/json': ['.json'] } }];
+  // iPad・iPhone は知らない拡張子を選べなくなることがあるので、ファイルの種類で絞らない
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const OPEN_ACCEPT = IS_IOS ? '' : '.yfmt,.json,application/json';
+  const OPENED_KEY = 'shoshiki:opened'; // 別の帳票のファイルを開いて移ったとき、移った先で「ファイルを開きました」と出す（sessionStorage）
+  function fileExt() { return def.fileExt === 'json' ? '.json' : '.yfmt'; }
+  function saveTypes() {
+    if (def.fileExt === 'json') return [{ description: 'JSONファイル', accept: { 'application/json': ['.json'] } }];
+    return [{ description: 'Y-Formatのファイル', accept: { 'application/x-yformat': ['.yfmt'] } }];
+  }
   function baseName() {
     if (!def.fileBase) return '';
     return String(def.fileBase(values) || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/\s+/g, '').slice(0, 80);
@@ -1544,17 +1557,18 @@
     const yymmdd = `${p2(d.getFullYear() % 100)}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
     const safe = (x) => String(x).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
     const title = String(def.title).replace(/\s+/g, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 40); // 表題の空白は詰める（日　報 → 日報）
+    const ext = fileExt();
     // fileKeys：ファイル名に使う項目（fileNameStyle を指定した帳票だけ）
     const name = safe(def.fileKeys ? def.fileKeys.map((k) => values[k]).filter(Boolean).join('_') : '');
     // fileBase(values)：帳票ごとに決めた名前（拡張子なし）。PDFで保存するときの名前（印刷時のページ名）にも使う（工-02 日報。2026-11-13）
     const base = baseName();
-    if (base) return `${base}.json`;
-    // fileNameStyle: 'title'：「帳票名_工番.json」（日付なし。同じ台帳を上書きしていく。本-工務-A0001。修正指示書）
-    if (def.fileNameStyle === 'title') return `${title}${name ? '_' + name : ''}.json`;
-    // fileNameStyle: 'keys'：「番号_管理番号_機器名_日付.json」（機器ごとに保存。本-品質-A0013。ユーザー指定）
-    if (def.fileNameStyle === 'keys') return `${def.code}_${name ? name + '_' : ''}${yymmdd}.json`;
-    // ふつうは「帳票名_yymmdd.json」（2026-11 ユーザー指定）
-    return `${title}_${yymmdd}.json`;
+    if (base) return `${base}${ext}`;
+    // fileNameStyle: 'title'：「帳票名_工番」（日付なし。同じ台帳を上書きしていく。本-工務-A0001。修正指示書）
+    if (def.fileNameStyle === 'title') return `${title}${name ? '_' + name : ''}${ext}`;
+    // fileNameStyle: 'keys'：「番号_管理番号_機器名_日付」（機器ごとに保存。本-品質-A0013。ユーザー指定）
+    if (def.fileNameStyle === 'keys') return `${def.code}_${name ? name + '_' : ''}${yymmdd}${ext}`;
+    // ふつうは「帳票名_yymmdd」（2026-11 ユーザー指定）
+    return `${title}_${yymmdd}${ext}`;
   }
   async function saveFile(id) {
     const text = JSON.stringify({ form: id, code: def.code, title: def.title, savedAt: new Date().toISOString(), values }, null, 2);
@@ -1562,7 +1576,7 @@
       if (window.showSaveFilePicker) {
         // fileBase の帳票：名前（期間・苗字など）が変わっていたら、前のファイルに上書きせず新しいファイルとして保存
         if (def.fileBase && fileHandle && baseName() !== handleBase) fileHandle = null;
-        if (!fileHandle) { fileHandle = await window.showSaveFilePicker({ suggestedName: fileName(), types: JSON_TYPES }); handleBase = baseName(); }
+        if (!fileHandle) { fileHandle = await window.showSaveFilePicker({ suggestedName: fileName(), types: saveTypes() }); handleBase = baseName(); }
         const w = await fileHandle.createWritable();
         await w.write(text); await w.close();
         setSaved(`ファイルに保存しました（${fileHandle.name}）`);
@@ -1572,45 +1586,114 @@
       if (e && e.name === 'AbortError') return; // 保存先の選択をやめた
       fileHandle = null;
     }
-    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: fileName() });
+    const type = fileExt() === '.json' ? 'application/json' : 'application/octet-stream';
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: fileName() });
     document.body.append(a); a.click(); a.remove();
     setSaved('ファイルに保存しました（ダウンロード）');
   }
-  // ファイル選択で読み込む（File System Access API のないブラウザ）。読み込んだら再読み込み
-  function loadText(id, text) {
-    let data;
-    try { data = JSON.parse(text); } catch (e) { alert('JSONファイルとして読み込めませんでした。'); return; }
-    if (!data || data.form !== id || typeof data.values !== 'object') {
-      alert(`この帳票（${def.code} ${def.title}）のファイルではありません。` + (data && data.code ? `\n（ファイルの帳票：${data.code} ${data.title || ''}）` : ''));
-      return;
+  // ファイルの中身を読む。Y-Format のファイルでなければ知らせて null
+  function parseData(text) {
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object' || !data.form || !data.values || typeof data.values !== 'object') {
+      alert('Y-Formatで保存したファイルとして読み込めませんでした。');
+      return null;
     }
-    if (Object.keys(values).length && !confirm('いまの入力内容を、ファイルの内容に置き換えます。よろしいですか？')) return;
-    try { localStorage.setItem(storeKey, JSON.stringify(data.values)); } catch (e) { alert('読み込めませんでした（保存できる容量を超えています）。'); return; }
-    location.reload();
+    return data;
+  }
+  // 読んだファイルを、いまの帳票に入れる。hd：上書き保存に使うファイル（ないときは null）、name：ファイル名
+  function applyData(id, data, hd, name) {
+    if (data.form !== id) { openOther(data, name); return false; }
+    const same = JSON.stringify(values) === JSON.stringify(data.values);
+    if (Object.keys(values).length && !same && !confirm('いまの入力内容を、ファイルの内容に置き換えます。よろしいですか？')) return false;
+    try { localStorage.setItem(storeKey, JSON.stringify(data.values)); } catch (e) { alert('読み込めませんでした（保存できる容量を超えています）。'); return false; }
+    // 前に保存した .json を開いたときは、次の保存で .yfmt の保存先を聞く（ダブルクリックで開けるファイルに置き換えていく）
+    const oldJson = /\.json$/i.test(name || '') && fileExt() === '.yfmt';
+    fileHandle = hd && !oldJson ? hd : null;
+    rebuild();
+    handleBase = baseName();
+    setSaved(`ファイルを開きました（${name}）` + (oldJson ? '　※次の保存は .yfmt で保存先を選びます' : ''));
+    return true;
+  }
+  // 別の帳票のファイル：その帳票を開くか確かめ、中身を入れてから移る（上書き保存の先は、移った先で保存するときに選ぶ）
+  function openOther(data, name) {
+    const fid = String(data.form);
+    const label = `${data.code || ''} ${data.title || ''}`.trim() || fid;
+    if (!/^[0-9A-Za-z_-]+$/.test(fid)) { alert('Y-Formatで保存したファイルとして読み込めませんでした。'); return; }
+    if (!confirm(`このファイルは「${label}」の帳票です（いま開いているのは ${def.code} ${def.title}）。\n\n「${label}」を開いて、ファイルの内容を入れますか？`)) return;
+    const key = STORE_PREFIX + fid;
+    let cur = {};
+    try { cur = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { cur = {}; }
+    if (Object.keys(cur).length && JSON.stringify(cur) !== JSON.stringify(data.values)
+      && !confirm(`「${label}」に前の入力が残っています。ファイルの内容に置き換えます。よろしいですか？`)) return;
+    try { localStorage.setItem(key, JSON.stringify(data.values)); } catch (e) { alert('読み込めませんでした（保存できる容量を超えています）。'); return; }
+    try { sessionStorage.setItem(OPENED_KEY, name || ''); } catch (e) { /* noop */ }
+    location.href = 'form.html?id=' + encodeURIComponent(fid);
   }
   async function openFile(id) {
     try {
       if (window.showOpenFilePicker) {
-        const [hd] = await window.showOpenFilePicker({ types: JSON_TYPES, multiple: false });
+        const [hd] = await window.showOpenFilePicker({ types: OPEN_TYPES, multiple: false });
         const f = await hd.getFile();
         // 再読み込みせずに入れ替えて、開いたファイルへそのまま上書きできるようにする
-        let data;
-        try { data = JSON.parse(await f.text()); } catch (e) { alert('JSONファイルとして読み込めませんでした。'); return; }
-        if (!data || data.form !== id || typeof data.values !== 'object') { loadText(id, JSON.stringify(data || {})); return; }
-        if (Object.keys(values).length && !confirm('いまの入力内容を、ファイルの内容に置き換えます。よろしいですか？')) return;
-        try { localStorage.setItem(storeKey, JSON.stringify(data.values)); } catch (e) { alert('読み込めませんでした（保存できる容量を超えています）。'); return; }
-        fileHandle = hd;
-        rebuild();
-        handleBase = baseName();
-        setSaved(`ファイルを開きました（${hd.name}）`);
+        const data = parseData(await f.text());
+        if (data) applyData(id, data, hd, hd.name);
         return;
       }
     } catch (e) {
       if (e && e.name === 'AbortError') return;
     }
-    const inp = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
-    inp.addEventListener('change', async () => { const f = inp.files[0]; if (f) loadText(id, await f.text()); inp.remove(); });
+    const inp = h('input', { type: 'file', accept: OPEN_ACCEPT, style: 'display:none' });
+    inp.addEventListener('change', async () => {
+      const f = inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const data = parseData(await f.text());
+      if (data) applyData(id, data, null, f.name);
+    });
     document.body.append(inp); inp.click();
+  }
+  // ファイルを画面にドロップして開く（インストールしていない人・ブラウザで使う人も）。画像のドラッグは貼り付け欄に任せる
+  function setupDrop(id) {
+    const ov = h('div', { class: 'drop-ov no-print', hidden: '' },
+      h('div', { class: 'drop-box' }, 'ここにドロップして開く', h('small', null, 'Y-Formatのファイル（.yfmt／.json）')));
+    document.body.append(ov);
+    const isFile = (e) => {
+      const items = [...((e.dataTransfer && e.dataTransfer.items) || [])];
+      return items.some((x) => x.kind === 'file') && !items.some((x) => /^image\//.test(x.type));
+    };
+    let depth = 0;
+    window.addEventListener('dragenter', (e) => { if (!isFile(e)) return; depth++; ov.hidden = false; });
+    window.addEventListener('dragleave', (e) => { if (!isFile(e)) return; depth = Math.max(0, depth - 1); if (!depth) ov.hidden = true; });
+    window.addEventListener('dragover', (e) => { if (!isFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    window.addEventListener('drop', async (e) => {
+      if (!isFile(e)) return;
+      e.preventDefault();
+      depth = 0; ov.hidden = true;
+      const item = [...e.dataTransfer.items].find((x) => x.kind === 'file');
+      // 上書き保存の先：getAsFileSystemHandle は drop の中ですぐ呼ぶ（await の後では取れない。Chrome・Edge）
+      const hp = item && item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null;
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      const data = parseData(await f.text());
+      if (!data) return;
+      let hd = null;
+      try { hd = hp ? await hp : null; } catch (er) { hd = null; }
+      if (hd && hd.kind !== 'file') hd = null;
+      applyData(id, data, hd, f.name);
+    });
+  }
+  // 起動したとき：ダブルクリックで開いたファイル（form.html が window.__yLaunch に入れる）、別の帳票から移ってきたとき
+  function applyLaunch(id) {
+    const L = window.__yLaunch;
+    if (L) {
+      window.__yLaunch = null;
+      applyData(id, L.data, L.handle || null, L.name || '');
+      return;
+    }
+    let opened = null;
+    try { opened = sessionStorage.getItem(OPENED_KEY); sessionStorage.removeItem(OPENED_KEY); } catch (e) { opened = null; }
+    if (opened !== null) setSaved(`ファイルを開きました（${opened}）　※上書きせず、保存のときに保存先を選びます`);
   }
   // def.pages は配列、または values からページを作る関数（台帳のようにページ数が入力で変わる帳票）
   function pageList() {
@@ -1694,9 +1777,9 @@
         try { localStorage.removeItem(storeKey); } catch (e) { /* noop */ }
         location.reload();
       } }, 'クリア'),
-      // 入力内容をJSONファイルに保存・読み込み（全帳票。2026-11 ユーザー指定。fileIO: false で付けない）
-      def.fileIO !== false ? h('button', { onclick: () => openFile(id), title: '保存したJSONファイルを読み込む' }, 'ファイルを開く') : null,
-      def.fileIO !== false ? h('button', { onclick: () => saveFile(id), title: '入力内容をJSONファイルに保存（開いたファイルには上書き）' }, 'ファイルに保存') : null,
+      // 入力内容をファイル（.yfmt）に保存・読み込み（全帳票。2026-11 ユーザー指定。fileIO: false で付けない）
+      def.fileIO !== false ? h('button', { onclick: () => openFile(id), title: '保存したファイル（.yfmt）を読み込む。ファイルを画面にドロップしても開けます' }, 'ファイルを開く') : null,
+      def.fileIO !== false ? h('button', { onclick: () => saveFile(id), title: '入力内容をファイル（.yfmt）に保存（開いたファイルには上書き）' }, 'ファイルに保存') : null,
       def.selfStamp ? h('button', { onclick: () => openStampDialog() }, '押印設定') : null,
       // attach：付属帳票を開くボタン（工-04 → 工-14 など。事業所・工番・件名を転記）
       ...(def.attach || []).map((a) => h('button', { class: 'tb-attach', onclick: () => openAttach(a), title: `付属帳票「${a.code} ${a.title}」を新しいタブで開きます（${Object.values(a.labels || {}).join('・')}を転記）` }, `付属：${a.code} ${a.title}`)),
@@ -1729,6 +1812,8 @@
     try { saved = Number(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) { /* noop */ }
     setZoom(saved);
     window.scrollTo(0, 0);
+    // ファイルのドロップ、ダブルクリックで開いたファイル（2026-12-08）
+    if (def.fileIO !== false) { setupDrop(id); applyLaunch(id); }
     // stopped：使用中止の帳票（ブックマークなどから直接開いたとき）。用紙の上にマスクをかけて入力できなくし、印刷も白紙に（2026-12-03 本-安全-A0014）
     if (def.stopped) {
       document.body.classList.add('form-stopped');

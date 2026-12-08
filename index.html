@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026120803"> <!-- 版番号は form.html と同じ -->
+<link rel="stylesheet" href="assets/app.css?v=2026120804"> <!-- 版番号は form.html と同じ -->
 <style>
   .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
   .intro { background: #fff; border-radius: 6px; padding: 12px 16px; font-size: 10pt; line-height: 1.7; margin-bottom: 14px; }
@@ -111,7 +111,7 @@
   <input class="search" type="search" placeholder="帳票名・番号で絞り込み" id="q">
   <div class="list" id="list"></div>
 </div>
-<script src="forms/catalog.js?v=2026120803"></script>
+<script src="forms/catalog.js?v=2026120804"></script>
 <script>
   (function () {
     var list = document.getElementById('list');
@@ -305,5 +305,40 @@
     renderKinds(); renderCats(); render();
   })();
 </script>
-</body>
-</html>
+<div id="dropOv" class="drop-ov" hidden><div class="drop-box">ここにドロップして開く<small>Y-Formatのファイル（.yfmt／.json）</small></div></div>
+<script>
+  // 帳票一覧にファイルをドロップしても、そのファイルの帳票を開く（2026-12-08。中身を入れてから form.html へ移る）
+  (function () {
+    var ov = document.getElementById('dropOv'), depth = 0;
+    function isFile(e) {
+      var items = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.items) || []);
+      return items.some(function (x) { return x.kind === 'file'; }) && !items.some(function (x) { return /^image\//.test(x.type); });
+    }
+    window.addEventListener('dragenter', function (e) { if (!isFile(e)) return; depth++; ov.hidden = false; });
+    window.addEventListener('dragleave', function (e) { if (!isFile(e)) return; depth = Math.max(0, depth - 1); if (!depth) ov.hidden = true; });
+    window.addEventListener('dragover', function (e) { if (!isFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    window.addEventListener('drop', function (e) {
+      if (!isFile(e)) return;
+      e.preventDefault(); depth = 0; ov.hidden = true;
+      var f = e.dataTransfer.files[0];
+      if (!f) return;
+      f.text().then(function (text) {
+        var data = null;
+        try { data = JSON.parse(text); } catch (er) { data = null; }
+        var fid = data && data.form ? String(data.form) : '';
+        if (!/^[0-9A-Za-z_-]+$/.test(fid) || !data.values || typeof data.values !== 'object') { alert('Y-Formatで保存したファイルとして読み込めませんでした。'); return; }
+        var label = ((data.code || '') + ' ' + (data.title || '')).trim() || fid;
+        var key = 'shoshiki:' + fid, cur = {};
+        try { cur = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (er) { cur = {}; }
+        if (Object.keys(cur).length && JSON.stringify(cur) !== JSON.stringify(data.values)
+          && !confirm('「' + label + '」に前の入力が残っています。ファイルの内容に置き換えます。よろしいですか？')) return;
+        try { localStorage.setItem(key, JSON.stringify(data.values)); } catch (er) { alert('読み込めませんでした（保存できる容量を超えています）。'); return; }
+        try { sessionStorage.setItem('shoshiki:opened', f.name); } catch (er) {}
+        location.href = 'form.html?id=' + encodeURIComponent(fid);
+      });
+    });
+  })();
+  // アプリとしてインストールできるように（キャッシュはしない）
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body></html>
