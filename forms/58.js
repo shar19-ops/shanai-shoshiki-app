@@ -5,11 +5,18 @@
 FORM_DEFS['58'] = {
   code: '総-05', hokan: '総務部', title: '代表者印（本店長）・会社印使用届',
   selfStamp: '発行者', // 本人欄（デート印を押す欄）
-  // 提出日の下に事業所（本店を除く支店から選ぶ）と発行者（2026-12-08 ユーザー指定。総-04 と同じ）
+  // 保存のファイル名（PDFで保存するときの名前にも）：「本店長印_提出日(yymmdd)_提出先_件名_書類名」。空の項目は飛ばす（2026-12-09 ユーザー指定）
+  fileBase: (v) => {
+    const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.date || '');
+    const ymd = d ? d[1].slice(2) + d[2] + d[3] : '';
+    const shorui = String(v.shorui || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).join('・');
+    return ['本店長印', ymd, v.teishutsu, v.subject, shorui].map((s) => String(s || '').trim()).filter(Boolean).join('_');
+  },
+  // 提出日の下に事業所（本店・各支店から選ぶ。本店は 2026-12-09 追加）と発行者（2026-12-08 ユーザー指定。総-04 と同じ）
   meta: [
     // 3つの入力欄は同じ幅（fixw）にして、左右の端をそろえる
     { label: '提出日', key: 'date', type: 'date', w: 40, cls: 'fixw' },
-    { label: '事業所', key: 'office', type: 'select', options: ['横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 40, cls: 'fixw' },
+    { label: '事業所', key: 'office', type: 'select', options: ['本店', '横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 40, cls: 'fixw' },
     // 見出しは「発行者」（提出日・事業所と同じ3文字で入力欄の位置をそろえる。2026-12-08 ユーザー指定）
     { label: '発行者', key: 'issuer', w: 40, cls: 'fixw' },
   ],
