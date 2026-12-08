@@ -1354,3 +1354,9 @@ table.grid.h14-head td.h14-note { border: none; font-size: 8pt; color: #667; tex
 .stop-box .stop-mark { display: inline-block; font-weight: 800; font-size: 14pt; color: #fff; background: #c0392b; border-radius: 99px; padding: 2px 16px; letter-spacing: .1em; margin-bottom: 6px; }
 .stop-box a { color: var(--accent, #1f3f8f); font-weight: bold; }
 @media print { body.form-stopped * { visibility: hidden !important; } }
+/* ファイルを画面にドロップして開くときの案内（2026-12-08） */
+.drop-ov { position: fixed; inset: 0; z-index: 9999; background: rgba(31, 63, 143, .18); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.drop-ov[hidden] { display: none; }
+.drop-box { background: #fff; border: 3px dashed #1f3f8f; border-radius: 12px; padding: 28px 44px; font-size: 18px; font-weight: bold; color: #1f3f8f; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); }
+.drop-box small { display: block; margin-top: 6px; font-size: 13px; font-weight: normal; color: #555; }
+@media print { .drop-ov { display: none !important; } }

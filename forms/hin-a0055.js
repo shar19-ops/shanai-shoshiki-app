@@ -72,13 +72,13 @@
       rebuild();
     };
     const fromFile = () => {
-      const inp = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+      const inp = h('input', { type: 'file', accept: (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? '' : '.yfmt,.json,application/json', style: 'display:none' });
       inp.addEventListener('change', async () => {
         const f = inp.files[0];
         inp.remove();
         if (!f) return;
         let data;
-        try { data = JSON.parse(await f.text()); } catch (e) { alert('JSONファイルとして読み込めませんでした。'); return; }
+        try { data = JSON.parse(await f.text()); } catch (e) { alert('Y-Formatで保存したファイルとして読み込めませんでした。'); return; }
         if (!data || data.form !== 'hin-a0054' || typeof data.values !== 'object') { alert('工事反省会開催通知書（本-品質-A0054）のファイルではありません。'); return; }
         apply(data.values);
       });

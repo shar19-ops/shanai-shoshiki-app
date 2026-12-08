@@ -3,6 +3,8 @@
 FORM_DEFS['39'] = {
   code: '工-10', hokan: 'CAD部', title: '作図依頼書',
   selfStamp: '依頼者', // 本人欄（デート印を押す欄）
+  // 保存は .json のまま（ほかの帳票は .yfmt。CAD部の作図予定表アプリが .json を取り込むため。2026-12-08）
+  fileExt: 'json',
   meta: [
     { label: '区分', key: 'kubun', type: 'checks', options: ['共用', '住戸'], w: 34 },
     { label: '発行日', key: 'date', type: 'date' },
