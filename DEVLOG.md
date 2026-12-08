@@ -2434,3 +2434,4 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `torisetsu.html`：開き方3通り（ダブルクリック・ドロップ・ファイルを開く）、「6. ダブルクリックで開けるようにする（最初に1回だけ）」。印刷は A4 3枚になった
 - 確認（Playwright）：保存名、ドロップ（同じ帳票・別の帳票・一覧・壊れたファイル）、launchQueue を差し替えてダブルクリック起動 → 内容が入り上書き保存、印刷 1 ページ、JS エラーなし。実機のダブルクリックはマージ後に確認
 - 版番号 `2026120804`。Excel：帳票一覧（工-10）・修正指示書 No.215
+- 配布用 PDF（`社内書式アプリ化\Y-Format_保存と開き方（簡易取説）.pdf`）を作り直し（2026-12-08）：公開サイトの torisetsu.html を Chrome で印刷（A4 3枚）。Claude Docs の取説も同じ内容に更新したが、Docs の書き出しは最後の3行が4枚目にはみ出すので PDF は torisetsu.html から作る
