@@ -2417,3 +2417,20 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - 各自の画面は「マスタ」を読み込み直すと反映（iPad はファイルを選び直す）
 - 基幹 CSV からのマスタ更新ツール（後日）ができれば、こうした変更も CSV から入る
 - Excel：修正指示書 No.214
+
+## 2026-12-08: 保存ファイルを .yfmt にし、ダブルクリック・ドロップで開けるように（PR #273）
+
+- ユーザー依頼：各帳票の保存データをダブルクリックで開きたい（指定見積書App と同じ）。拡張子は `.yfmt`（ユーザー指定）
+- `assets/app.js` のファイル保存・読み込みを作り直し
+  - 保存は `.yfmt`（showSaveFilePicker の種類は `application/x-yformat`、ダウンロードは octet-stream）。`def.fileExt: 'json'` の帳票は `.json` のまま → 工-10 作図依頼書（`forms/39.js`。CAD部の作図予定表アプリが .json を取り込むため）
+  - 開くは .yfmt と .json の両方。iPad・iPhone は accept で絞らない（知らない拡張子を選べなくなるため）
+  - `parseData`（Y-Format のファイルか）→ `applyData`（いまの帳票に入れる。前の .json を開いたときは上書き先にせず、次の保存で .yfmt の保存先を聞く）→ 別の帳票なら `openOther`（確かめて localStorage に入れ、その帳票へ移る。sessionStorage `shoshiki:opened` で移った先に「ファイルを開きました」）
+  - `setupDrop`：帳票の画面へのドロップ（画像のドラッグは除く。`getAsFileSystemHandle` は drop の中ですぐ呼ぶ → 上書き先になる）
+  - `applyLaunch`：ダブルクリックで開いたファイル（`window.__yLaunch`）を boot の最後に入れる
+- `manifest.json` に `file_handlers`（`.yfmt` → `./form.html`、`multiple-clients`）。`sw.js`（キャッシュしない最小のもの）を index.html・form.html で登録
+- `form.html`：id なしで開いたら `launchQueue` を待ち、ファイルの `form` の帳票を読み込む（3 秒来なければ「帳票IDが不正です」）。読み込みは `load(id)` に分けた
+- `index.html`：帳票一覧へのドロップでも、ファイルの帳票へ移って開く
+- A0053・A0055 の通知書の取り込みも .yfmt を選べるように
+- `torisetsu.html`：開き方3通り（ダブルクリック・ドロップ・ファイルを開く）、「6. ダブルクリックで開けるようにする（最初に1回だけ）」。印刷は A4 3枚になった
+- 確認（Playwright）：保存名、ドロップ（同じ帳票・別の帳票・一覧・壊れたファイル）、launchQueue を差し替えてダブルクリック起動 → 内容が入り上書き保存、印刷 1 ページ、JS エラーなし。実機のダブルクリックはマージ後に確認
+- 版番号 `2026120804`。Excel：帳票一覧（工-10）・修正指示書 No.215
