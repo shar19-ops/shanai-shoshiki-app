@@ -791,6 +791,8 @@ table.grid.b4-vendor td.b4-vname { border-right: none; } /* 殿の前の罫線�
 .b4-pages button:hover { background: #eef2fb; }
 /* fitBox：長文は文字を小さくして欄に収める欄。スクロールバーは出さない（2026-11-30） */
 textarea.inp.fit-box { overflow: hidden; }
+/* 罫線ありの欄で文字を小さくしたときは罫線を消す（行の間隔を詰めるとずれるので。印刷も。本-総務-A0012） */
+textarea.inp.fit-box.shrunk { background-image: none !important; }
 /* 何社目か（画面だけ）と、追加ボタンの説明（2026-11-30） */
 .b4-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
 .b4-pages .b4-vno { font-size: 8.5pt; font-weight: 700; color: #fff; background: var(--accent); border-radius: 4px; padding: 2px 8px; align-self: center; }

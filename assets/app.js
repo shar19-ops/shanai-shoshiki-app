@@ -309,17 +309,21 @@
       }
       // fitBox：複数行の欄で、長い文章は欄の高さに収まるまで文字を小さくする（下限 4pt。印刷で切れないように。
       //   罫線なし（plain: true と一緒に使う）。本-安全-A0001 の検査時の作業内容。2026-11-30 ユーザー指定）
+      //   罫線ありの欄でも使える：収まるうちは罫線のまま、はみ出すときだけ罫線を消して行を詰め、小さくする（本-総務-A0012。2026-12-11）
       if (f.fitBox) {
         const ta = el;
         ta.classList.add('fit-box');
         const fit = () => {
           ta.style.fontSize = ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
+          ta.classList.remove('shrunk');
           const H = ta.clientHeight; // 元の文字の大きさでの欄の高さ
           if (!ta.value || !H) return;
           if (ta.scrollHeight <= H) return; // 入りきるならそのまま
           // 高さが文字の大きさで決まる欄（所見などの grow）は、文字を小さくすると欄も縮んでしまうので、元の高さを下限に
           ta.style.minHeight = H + 'px';
           let pt = parseFloat(getComputedStyle(ta).fontSize) * 0.75; // px → pt
+          // 罫線のある欄（plain なし）は、小さくするときだけ罫線を消す（行の間隔を詰めると罫線と文字がずれるため。本-総務-A0012。2026-12-11）
+          ta.classList.add('shrunk');
           ta.style.lineHeight = '1.25';
           // 1px でもはみ出すと印刷でスクロールバーが出る（A0047 の現況）ので、ぴったり収まるまで
           while (ta.scrollHeight > H && pt > 4) { pt -= 0.25; ta.style.fontSize = pt + 'pt'; }
