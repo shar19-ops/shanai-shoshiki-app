@@ -29,10 +29,11 @@
         [{ label: '実施部署', key: 'busho', span: 24 }],
         [{ label: '講　師', key: 'koshi', span: 24 }],
       ] },
+      // 長文は折り返し、欄に収まるまで文字を自動で小さくする（fitBox。収まるうちは罫線のまま。2026-12-11 ユーザー指定）
       { type: 'grid', lw: 4, rows: [
-        [{ label: '教育内容', key: 'naiyo', type: 'textarea', lines: 4, span: 24 }],
-        [{ label: '資料名及び\n使用用具名', key: 'shiryo', type: 'textarea', lines: 2, span: 24 }],
-        [{ label: '有効性評価', key: 'hyoka', type: 'textarea', lines: 2, span: 24 }],
+        [{ label: '教育内容', key: 'naiyo', type: 'textarea', lines: 4, fitBox: true, span: 24 }],
+        [{ label: '資料名及び\n使用用具名', key: 'shiryo', type: 'textarea', lines: 2, fitBox: true, span: 24 }],
+        [{ label: '有効性評価', key: 'hyoka', type: 'textarea', lines: 2, fitBox: true, span: 24 }],
       ] },
       attendees,
     ],
