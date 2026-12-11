@@ -24,4 +24,9 @@ FORM_DEFS['30'] = {
     ] },
     { type: 'spacer' },
   ],
+  // desknet's NEO の申請書へ送る（試作 2026-12-11、背景版）。左が Y-Format のキー、右が desknet の部品名
+  desknet: {
+    form: '総-02 業態調査依頼書（背景版・試作）',
+    fields: { date: '作成日', koban: '工番', subject: '件名', speed: '超特急・普通', company: '調査会社名', rep: '代表者名', addr: '本社住所', tel: 'TEL番号', tekiyo: '摘要', yotei: '受注予定・発注予定', amount: '金額', reason: '理由', biko: '備考・注意事項' },
+  },
 };

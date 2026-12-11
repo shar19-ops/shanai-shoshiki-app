@@ -2459,3 +2459,14 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `assets/app.js` に `def.splitSave`（ほかの帳票でも使える）：`saveFile(id, whole)` で 2 件以上なら `askSplit`（画面の中の `<dialog>`。`confirm()` だとボタンのクリックの流れが切れてフォルダ選択を出せないことがあるため）→「業者ごとに別々（showDirectoryPicker で1回フォルダを選ぶ）／1つにまとめる／やめる」。`saveSplit`：同名は `_2`、フォルダに同名があれば上書きを確認、書いたら fileHandle は外す。フォルダを選べないブラウザは1件ずつダウンロード（400ms 間隔）。`def.splitNoun` で「業者」の言葉を変えられる
 - 確認：1社・2社まとめる・2社分ける（showDirectoryPicker を差し替え）、分けた2社目を開くと1社分、ダウンロード2件、印刷 4 ページ（2社×表裏）、JS エラーなし。実物のフォルダ選択は公開後に確認
 - 版番号 `2026121102`。Excel：品質記録様式（A0004-1・-2）・修正指示書 No.219〜220
+
+## 2026-12-11: desknet's NEO へ送る（試作）：購-01・総-02（PR #282）
+
+- ユーザー依頼：Y-Format で入力した内容を、そのまま desknet's NEO のワークフロー申請にしたい。ベンダー回答では外部から申請を起票する API が無いため、半自動にした
+- `assets/app.js`：`def.desknet` がある帳票のツールバーに「desknet へ送る」。`desknetPayload()` で `{ form, code, fields, tables, skipped }` を作り、`YFORMAT-DESKNET:` ＋ JSON をクリップボードへ（使えなければ prompt で表示）。金額・数値（表の列も表の外の欄も）はカンマ・円などを外して送る
+- `assets/desknet-fill.js`：desknet の申請作成画面で動く流し込み。入力画面の iframe（最後のもの）の部品を欄名（label、非表示にした欄名も残っている）で探し、日付（隠れた date も）・文字・数値・プルダウン（独自部品）・ラジオ・チェック・表（行を挿入して列名で）に入れる。desknet に無い欄は `skip` で知らせる
+- `desknet.html`：ブックマーク「Y-Format から入力」の登録ページ（desknet-fill.js を読み込んで javascript: を作る）と、送れる帳票の表。desknet をアプリとしてインストールした専用ウィンドウ用の Edge 拡張機能は、リポジトリ外（desknet'sNEO 側のフォルダ）で desknet-fill.js から作る
+- `forms/04.js`（購-01）：送り先「購-01 物品購入要求書」。明細は表として送る。送り先の郵便番号・電話・住所は desknet に欄が無い（skip）
+- `forms/30.js`（総-02）：送り先「総-02 業態調査依頼書（背景版・試作）」（Y-Format の帳票の画像を背景に敷いて欄を重ねた desknet の申請書）。13 欄
+- 確認：ローカルで購-01・総-02 とも「desknet へ送る」→ desknet の申請作成画面に全欄が入る（総-02 は 13 か所、金額は桁区切りで表示）。購-01 は Edge 拡張で実機（専用ウィンドウ）でも OK
+- 版番号 `2026121103`

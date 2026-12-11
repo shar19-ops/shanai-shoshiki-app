@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>desknet's NEO へ送る（使い方） - Y-Format</title>
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f3f8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
+<link rel="stylesheet" href="assets/app.css?v=2026121103">
+<style>
+  /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
+     公開リポジトリなので、desknet の URL・社内の人名は書かない */
+  .wrap { max-width: 820px; margin: 0 auto; padding: 16px; }
+  .doc { background: #fff; border-radius: 6px; padding: 18px 24px 24px; font-size: 11pt; line-height: 1.8; color: #222; }
+  .doc h1 { font-size: 16pt; color: var(--accent); margin: 0 0 4px; }
+  .doc .lead { color: #4a5a7a; font-size: 10.5pt; margin: 0 0 8px; }
+  .doc h2 { font-size: 13pt; color: var(--accent); border-left: 5px solid var(--accent); padding: 2px 0 2px 10px; margin: 24px 0 8px; }
+  .doc li { margin: 4px 0; }
+  .doc .btn { display: inline-block; font-weight: 700; color: var(--accent); background: #e6ecf7; border: 1px solid #b8c4dc; border-radius: 4px; padding: 0 7px; line-height: 1.6; white-space: nowrap; }
+  .doc .key { background: #fff7d6; border: 1px solid #e6cf6a; border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+  .doc .note { color: #555; font-size: 10pt; }
+  .bm { display: inline-block; margin: 6px 0; padding: 8px 16px; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; cursor: grab; }
+  .bm.wait { opacity: .5; pointer-events: none; }
+  .doc table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 10.5pt; }
+  .doc th, .doc td { border: 1px solid #c9d0dc; padding: 6px 10px; text-align: left; vertical-align: top; }
+  .doc th { background: #eef1f6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="doc">
+    <h1>desknet's NEO へ送る（試作）</h1>
+    <p class="lead">Y-Format で入力した内容を、desknet's NEO のワークフローの申請書に流し込みます。申請の「作成」はご自分で押します。</p>
+
+    <h2>最初に1回だけ：ブックマークを登録する</h2>
+    <ol>
+      <li>ブラウザのお気に入りバーを表示します（Edge・Chrome は <b>Ctrl＋Shift＋B</b>）。</li>
+      <li>下の青いボタンを、お気に入りバーへ<b>ドラッグ</b>します（クリックではありません）。</li>
+    </ol>
+    <p><a id="bm" class="bm wait" href="#" title="お気に入りバーへドラッグしてください">Y-Format から入力</a></p>
+    <p class="note">ドラッグできないときは、お気に入りを手で追加し、名前を「Y-Format から入力」、URL に <a href="#" id="copyBm">ここを押してコピーした文字</a> を貼り付けてください。</p>
+
+    <h2>使い方</h2>
+    <ol>
+      <li>Y-Format で帳票を入力し、画面上の <span class="btn">desknet へ送る</span> を押します（入力内容がコピーされます）。</li>
+      <li>desknet's NEO の「ワークフロー → 申請の作成」を開き、同じ名前の申請書を選びます。</li>
+      <li>お気に入りバーの <span class="btn">Y-Format から入力</span> を押します。<br>
+        初めてのときは「クリップボードの読み取りを許可しますか」と聞かれるので <b>許可</b> を押します。許可しないときは、貼り付ける欄が出るので Ctrl＋V で貼り付けます。</li>
+      <li>欄に入った内容を確かめ、表題を入れて <span class="btn">作成内容の確認</span> → <span class="btn">作成</span> を押します。</li>
+    </ol>
+    <div class="key">desknet の申請書に無い欄（例：購-01 の送り先）は送れません。そのときは画面に出るお知らせを見て、必要なら備考などに手で書いてください。</div>
+
+    <h2>送れる帳票</h2>
+    <table>
+      <tr><th>Y-Format の帳票</th><th>desknet の申請書</th></tr>
+      <tr><td>購-01 物品購入要求書</td><td>購-01 物品購入要求書</td></tr>
+      <tr><td>総-02 業態調査依頼書</td><td>総-02 業態調査依頼書（背景版・試作）</td></tr>
+    </table>
+    <p class="note">試作中です。ほかの帳票は順に増やします。</p>
+  </div>
+</div>
+<script>
+  // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
+  fetch('assets/desknet-fill.js?v=2026121103').then((r) => r.text()).then((code) => {
+    const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
+    const a = document.getElementById('bm');
+    a.href = href; a.classList.remove('wait');
+    a.addEventListener('click', (e) => { e.preventDefault(); alert('このボタンは、お気に入りバーへドラッグして登録します。'); });
+    document.getElementById('copyBm').addEventListener('click', async (e) => {
+      e.preventDefault();
+      try { await navigator.clipboard.writeText(href); alert('コピーしました。お気に入りの URL に貼り付けてください。'); }
+      catch (err) { prompt('下の文字をすべてコピーしてください', href); }
+    });
+  }).catch(() => { document.getElementById('bm').textContent = '読み込めませんでした（ページを開き直してください）'; });
+</script>
+</body>
+</html>
