@@ -2451,3 +2451,11 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `assets/app.js` の fitBox：罫線ありの欄（plain なし）でも使えるように、小さくするときだけ `.shrunk` を付けて罫線を消す（行を 1.25 に詰めると 7mm の罫線とずれるため）。収まるうちは元の大きさ・罫線のまま。`assets/app.css` に `textarea.inp.fit-box.shrunk { background-image: none !important; }`（印刷も）
 - 確認：長文は画面・印刷とも欄に収まる、短文は元のまま、印刷 1 ページ、JS エラーなし
 - 版番号 `2026121101`。Excel：品質記録様式（本-総務-A0012）・修正指示書 No.218
+
+## 2026-12-11: 本-購買-A0004：保存名の変更と、業者ごとに別々のファイルで保存（PR #280）
+
+- ユーザー指定：保存名を「帳票名（見積依頼書／注文書付属書、括弧書きなし）_業者名_見積･工事対象の摘要_保存日」に。業者を追加したときは別々に保存したい
+- `forms/kobai-a0004.js`（-1・-2、縦・横とも）：`fileBase` → `fileBaseOf(v)`＝見積依頼書／注文書付属書・業者名（`gyosha`）・見積･工事対象（`taisho`）・保存日 yymmdd を `_` でつなぐ（空は飛ばす）。`splitSave` → `splitVendors(v)`：n 社目の入力（`p{n}.` を外す）＋共通の項目（COMMON）を1社分の values に
+- `assets/app.js` に `def.splitSave`（ほかの帳票でも使える）：`saveFile(id, whole)` で 2 件以上なら `askSplit`（画面の中の `<dialog>`。`confirm()` だとボタンのクリックの流れが切れてフォルダ選択を出せないことがあるため）→「業者ごとに別々（showDirectoryPicker で1回フォルダを選ぶ）／1つにまとめる／やめる」。`saveSplit`：同名は `_2`、フォルダに同名があれば上書きを確認、書いたら fileHandle は外す。フォルダを選べないブラウザは1件ずつダウンロード（400ms 間隔）。`def.splitNoun` で「業者」の言葉を変えられる
+- 確認：1社・2社まとめる・2社分ける（showDirectoryPicker を差し替え）、分けた2社目を開くと1社分、ダウンロード2件、印刷 4 ページ（2社×表裏）、JS エラーなし。実物のフォルダ選択は公開後に確認
+- 版番号 `2026121102`。Excel：品質記録様式（A0004-1・-2）・修正指示書 No.219〜220
