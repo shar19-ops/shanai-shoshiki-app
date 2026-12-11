@@ -114,6 +114,27 @@
     if (n === 1) return /^p\d+\./.test(key) || COMMON.includes(key) || key === 'pageCount' ? null : key;
     return key.startsWith(`p${n}.`) ? key.slice(`p${n}.`.length) : null;
   };
+  // 保存のファイル名（拡張子なし）：見積依頼書／注文書付属書_業者名_見積･工事対象_保存日。空の項目は飛ばす
+  const fileBaseOf = (v) => {
+    const d = new Date();
+    const p2 = (x) => String(x).padStart(2, '0');
+    const ymd = `${p2(d.getFullYear() % 100)}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+    return ['見積依頼書／注文書付属書', v.gyosha, v.taisho, ymd].map((s) => String(s || '').trim()).filter(Boolean).join('_');
+  };
+  // 業者ごとに分ける：n 社目の入力（キーの p{n}. を外す）＋現場で共通の項目を、1社だけの帳票として
+  const splitVendors = (v) => {
+    const total = pageCount(v);
+    if (total < 2) return [];
+    return Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+      const vals = {};
+      Object.keys(v).forEach((key) => {
+        if (COMMON.includes(key)) { vals[key] = v[key]; return; }
+        const own = ownKey(key, n);
+        if (own) vals[own] = v[key];
+      });
+      return { values: vals, name: fileBaseOf(vals) };
+    });
+  };
 
   // 表（左右どちらか1段分）
   const table = (groups, tail, kind, vn, tate) => ({ type: 'custom', render: ({ h, field, values, setVal }) => {
@@ -256,6 +277,12 @@
       iso: '【8.4.3】外部提供者に対する情報', // 元の様式の右上の表示。ヘッダーの番号の後ろに（ユーザー指定）
       meta: [],
       fileIO: true,
+      // 保存のファイル名（PDFの名前にも）：「見積依頼書／注文書付属書_業者名_見積･工事対象_保存日(yymmdd)」（括弧書きなし。-1・-2 とも。2026-12-11 ユーザー指定）
+      //   業者が2社以上のときにまとめて保存すると、1社目の業者名・見積･工事対象になる
+      fileBase: (v) => fileBaseOf(v),
+      // 業者が2社以上なら、保存のときに業者ごとに別々のファイルにするか聞く（app.js の splitSave。2026-12-11 ユーザー指定）
+      splitSave: (v) => splitVendors(v),
+      splitNoun: '業者',
       printNote: '印刷の設定で「両面印刷」を選んでください。表面が項目の表、裏面が約款です。', // 修正指示書
       // 業者ごとに表面・裏面の1組（両面印刷で業者ごとに1枚）
       pages: (v) => Array.from({ length: pageCount(v) }, (_, i) => i + 1).flatMap((vn) => [
