@@ -1574,7 +1574,12 @@
     // ふつうは「帳票名_yymmdd」（2026-11 ユーザー指定）
     return `${title}_${yymmdd}${ext}`;
   }
-  async function saveFile(id) {
+  async function saveFile(id, whole) {
+    // def.splitSave：2つ以上に分かれるときは、分けるか・まとめるかを聞く（whole：まとめて保存を選んだあと）
+    if (def.splitSave && !whole) {
+      const parts = def.splitSave(values) || [];
+      if (parts.length > 1) { askSplit(id, parts); return; }
+    }
     const text = JSON.stringify({ form: id, code: def.code, title: def.title, savedAt: new Date().toISOString(), values }, null, 2);
     try {
       if (window.showSaveFilePicker) {
@@ -1594,6 +1599,63 @@
     const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: fileName() });
     document.body.append(a); a.click(); a.remove();
     setSaved('ファイルに保存しました（ダウンロード）');
+  }
+  // ---------- 分けて保存（def.splitSave。本-購買-A0004 の業者ごと。2026-12-11 ユーザー指定） ----------
+  // def.splitSave(values) は [{ values, name }]（name は拡張子なしのファイル名）。2つ以上に分かれるときは、保存の前に
+  //   「業者ごとに別々のファイル」か「1つのファイルにまとめる」かを画面の中のボタンで聞く（ボタンを押したそのままでフォルダを選べるように）
+  function safeName(s) {
+    return String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/\s+/g, '').slice(0, 80);
+  }
+  function askSplit(id, parts) {
+    const noun = def.splitNoun || '業者';
+    const close = () => { dlg.close(); dlg.remove(); };
+    const btn = (label, primary, fn) => h('button', { type: 'button', class: primary ? 'primary' : null, onclick: () => { close(); if (fn) fn(); } }, label);
+    const dlg = h('dialog', { class: 'ed-dialog split-dlg no-print' },
+      h('div', { class: 'split-msg' }, `${noun}が ${parts.length} 件あります。保存のしかたを選んでください。`),
+      h('ul', { class: 'split-list' }, ...parts.map((p) => h('li', null, safeName(p.name) + fileExt()))),
+      h('div', { class: 'split-btns' },
+        btn(`${noun}ごとに別々のファイルで保存（フォルダを選ぶ）`, true, () => saveSplit(id, parts)),
+        btn('1つのファイルにまとめて保存', false, () => saveFile(id, true)),
+        btn('やめる', false, null)));
+    document.body.append(dlg);
+    dlg.addEventListener('cancel', () => dlg.remove());
+    dlg.showModal();
+  }
+  async function saveSplit(id, parts) {
+    const savedAt = new Date().toISOString();
+    // 同じ名前（業者名などが同じ・空欄）は _2, _3 を付けて分ける
+    const used = {};
+    const files = parts.map((p) => {
+      let base = safeName(p.name) || safeName(def.title);
+      if (used[base]) { used[base] += 1; base = `${base}_${used[base]}`; } else used[base] = 1;
+      return { name: base + fileExt(), text: JSON.stringify({ form: id, code: def.code, title: def.title, savedAt, values: p.values }, null, 2) };
+    });
+    if (window.showDirectoryPicker) {
+      try {
+        const dir = await window.showDirectoryPicker({ id: 'yformat-split', mode: 'readwrite' });
+        const exists = [];
+        for (const f of files) { try { await dir.getFileHandle(f.name); exists.push(f.name); } catch (e) { /* ない */ } }
+        if (exists.length && !confirm(`次のファイルは、もうこのフォルダにあります。上書きしますか？\n\n${exists.join('\n')}`)) return;
+        for (const f of files) {
+          const fh = await dir.getFileHandle(f.name, { create: true });
+          const w = await fh.createWritable();
+          await w.write(f.text); await w.close();
+        }
+        fileHandle = null; // まとめたファイルへの上書きはしない（次にまとめて保存するときは保存先を聞く）
+        setSaved(`${files.length} 件のファイルに分けて保存しました（フォルダ：${dir.name}）`);
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return; // フォルダの選択をやめた
+        alert('フォルダに保存できませんでした。ダウンロードで保存します。');
+      }
+    }
+    // フォルダを選べないブラウザ（iPad など）：1件ずつダウンロード
+    for (const f of files) {
+      const a = h('a', { href: URL.createObjectURL(new Blob([f.text], { type: 'application/octet-stream' })), download: f.name });
+      document.body.append(a); a.click(); a.remove();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    setSaved(`${files.length} 件のファイルに分けて保存しました（ダウンロード）`);
   }
   // ファイルの中身を読む。Y-Format のファイルでなければ知らせて null
   function parseData(text) {
