@@ -1532,6 +1532,43 @@
         h('div', { class: 'f-ver' }, `${pd.code}　${pd.title}` + (pd.seitei ? `　　${pd.seitei}制定　　${pd.kaitei || pd.seitei}最終改訂` : '') + hokanText(pd))));
   }
 
+  // ---------- desknet's NEO へ送る（def.desknet。試作 2026-12-11） ----------
+  // 入力内容を desknet の申請書の部品名に置きかえて、先頭に YFORMAT-DESKNET: を付けた JSON をクリップボードへコピーする。
+  // desknet の「申請の作成」で申請書を選んだあと、ブックマーク「Y-Format から入力」（desknet.html、assets/desknet-fill.js）で流し込む。
+  // desknet には外から申請を作る仕組みがない（ベンダー回答 2026-12）ので、申請の「作成」は人が押す
+  function desknetPayload() {
+    const m = def.desknet;
+    const plain = (v) => String(v ?? '').trim();
+    const num = (v) => plain(v).replace(/[,，￥¥円\s]/g, '');
+    // 金額・数値の欄（表の外）はカンマなどを外して送る
+    const numKeys = new Set();
+    (def.blocks || []).forEach((b) => (b.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c) => { if (c && c.key && (c.type === 'money' || c.type === 'number')) numKeys.add(c.key); })));
+    const fields = {};
+    Object.entries(m.fields || {}).forEach(([k, name]) => { const v = numKeys.has(k) ? num(values[k]) : plain(values[k]); if (v) fields[name] = v; });
+    const tables = {};
+    Object.entries(m.tables || {}).forEach(([k, t]) => {
+      const blk = (def.blocks || []).find((b) => b.key === k) || {};
+      const numCols = new Set((blk.columns || []).filter((c) => c.type === 'money' || c.type === 'number').map((c) => c.key));
+      const rows = [];
+      for (let r = 1; r <= (blk.rows || 50); r++) {
+        const row = {};
+        Object.entries(t.cols).forEach(([ck, cname]) => { const raw = values[`${k}.${r}.${ck}`]; const v = numCols.has(ck) ? num(raw) : plain(raw); if (v) row[cname] = v; });
+        if (Object.keys(row).length) rows.push(row);
+      }
+      if (rows.length) tables[t.name] = rows;
+    });
+    const skipped = Object.entries(m.skip || {}).filter(([k]) => plain(values[k])).map(([, label]) => label);
+    return { v: 1, form: m.form, code: def.code, fields, tables, skipped };
+  }
+  async function sendDesknet() {
+    const text = 'YFORMAT-DESKNET:' + JSON.stringify(desknetPayload());
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { /* クリップボードが使えない */ }
+    const steps = '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く\n2. 申請書「' + def.desknet.form + '」を選ぶ\n3. ブックマークの「Y-Format から入力」を押す\n4. 内容を確かめて「作成内容の確認」→「作成」';
+    if (ok) { alert('desknet へ送る内容をコピーしました。\n\n' + steps); return; }
+    prompt('コピーできませんでした。下の文字をすべて選んでコピー（Ctrl＋C）してから、desknet で「Y-Format から入力」を押してください。\n\n' + steps, text);
+  }
+
   // ---------- ファイルへの保存・読み込み（def.fileIO） ----------
   // 中身は { form, code, title, savedAt, values }（JSON）。開いた（保存した）ファイルは覚えておき、次の保存はそのファイルに上書き
   //   （File System Access API のある Chrome・Edge。ないブラウザはダウンロード・ファイル選択で代用）
@@ -1847,6 +1884,8 @@
       def.fileIO !== false ? h('button', { onclick: () => openFile(id), title: '保存したファイル（.yfmt）を読み込む。ファイルを画面にドロップしても開けます' }, 'ファイルを開く') : null,
       def.fileIO !== false ? h('button', { onclick: () => saveFile(id), title: '入力内容をファイル（.yfmt）に保存（開いたファイルには上書き）' }, 'ファイルに保存') : null,
       def.selfStamp ? h('button', { onclick: () => openStampDialog() }, '押印設定') : null,
+      // desknet's NEO の申請書へ流し込む内容をコピー（def.desknet がある帳票だけ。試作 2026-12-11）
+      def.desknet ? h('button', { class: 'tb-attach', onclick: () => sendDesknet(), title: `desknet's NEO の申請書「${def.desknet.form}」に入力する内容をコピーします` }, 'desknet へ送る') : null,
       // attach：付属帳票を開くボタン（工-04 → 工-14 など。事業所・工番・件名を転記）
       ...(def.attach || []).map((a) => h('button', { class: 'tb-attach', onclick: () => openAttach(a), title: `付属帳票「${a.code} ${a.title}」を新しいタブで開きます（${Object.values(a.labels || {}).join('・')}を転記）` }, `付属：${a.code} ${a.title}`)),
       // printNote：印刷の前に注意を出す（両面印刷など。A3の帳票は用紙の注意を自動で出す。修正指示書）

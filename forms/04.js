@@ -34,4 +34,12 @@ FORM_DEFS['04'] = {
     },
     { type: 'free', label: '購入理由・用途', key: 'reason', lines: 4 },
   ],
+  // desknet's NEO の申請書「購-01 物品購入要求書」へ送る（試作 2026-12-11）。左が Y-Format のキー、右が desknet の部品名
+  desknet: {
+    form: '購-01 物品購入要求書',
+    fields: { date: '作成日', office: '事業所名', koban: '工番', subject: '件名', reason: '購入理由・用途' },
+    tables: { items: { name: '明細', cols: { name: '品名', size: 'サイズ', qty: '数量', price: '単価', note: '備考' } } },
+    // desknet の申請書に欄が無いもの（入っていれば、送れなかったことを知らせる）
+    skip: { shipZip: '郵便番号', shipTel: '電話', shipAddr: '送り先住所' },
+  },
 };
