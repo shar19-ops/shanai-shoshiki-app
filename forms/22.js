@@ -111,19 +111,6 @@
     last = chiku.value;
   }
 
-  // 11. 決定実行金額 ＝ 12. 原価見積金額 ＝ 13. 推定実行金額（2026-12-14 ユーザー指定）
-  // 11. を入力すると、12.・13. に同じ金額を入れる（12.・13. は手でも直せるが、11. を直すとまた 11. と同じになる）
-  function bindSame({ inputs, setVal }) {
-    const src = inputs.kettei;
-    if (!src) return;
-    const copy = () => ['saishu', 'suiteiGaku'].forEach((k) => {
-      const el = inputs[k];
-      if (el && el.value !== src.value) { el.value = src.value; setVal(k, el.value); }
-    });
-    src.addEventListener('input', copy);
-    src.addEventListener('blur', copy); // カンマ付きの表示にそろえる
-  }
-
   FORM_DEFS['22'] = {
     code: '工-04', hokan: '工事管理部', title: '受注報告登録メモ',
     selfStamp: '発行者',
@@ -137,7 +124,7 @@
         labels: { office: '事業所', koban: '工番', subject: '件名', keiyaku: '契約先', keiyakuGaku: '契約金額', suitei: '推定金額', eigyo: '営業担当', koji: '工事担当', kFrom: '工期', place: '工事場所' } },
       { id: '56', code: '工-14', title: '工事経費計算書', fill: { office: 'jigyosho', koban: 'koban', subject: 'nameKanji' }, labels: { office: '事業所', koban: '工番', subject: '件名' } },
     ],
-    setup: (ctx) => { bindKana(ctx); bindChiku(ctx); bindSame(ctx); YMaster.bind(ctx, MASTER_FIELDS, MASTER_NOTE); },
+    setup: (ctx) => { bindKana(ctx); bindChiku(ctx); YMaster.bind(ctx, MASTER_FIELDS, MASTER_NOTE); },
     blocks: [
       { type: 'grid', dense: true, lalign: 'left', lw: 4, rows: [
         [{ label: '注文区分', key: 'kubun', type: 'select', options: ['1：新規', '2：増額', '3：減額', '4：赤伝/黒伝', '5：工事取消'], span: 12, req: true },
@@ -154,9 +141,10 @@
         [it('07', '工事場所(漢字)', 'place', { span: 24, maxlength: 30, placeholder: '30文字以内（06で候補を選ぶと先頭に名称が入ります。続きに番地などを入力）' })],
         [sel('08', '推定・確定識別', 'suitei', ['1：確定', '2：推定'], { span: 12 }), sel('09', '注文書類識別', 'chumon', ['1：注文書（契約書含む）', '2：承諾書'], { span: 12 })],
         '■ 金額',
-        // 11. 決定実行金額は必須、12. は「原価見積金額」（2026-12-14 ユーザー指定。11 の金額を 12・13 に入れる：bindSame）
+        // 11. 決定実行金額は必須、12. は「原価見積金額」（2026-12-14 ユーザー指定。11 ＝ 12 ＝ 13 なので、12・13 は 11 の金額を自動で入れる欄（手入力なし））
         [it('10', '契約金額', 'keiyakuGaku', { type: 'money', unit: '円' }), it('11', '決定実行金額', 'kettei', { type: 'money', unit: '円' })],
-        [it('12', '原価見積金額', 'saishu', { type: 'money', unit: '円' }), it('13', '推定実行金額', 'suiteiGaku', { type: 'money', unit: '円' })],
+        [it('12', '原価見積金額', 'saishu', { type: 'calc', unit: '円', calc: (n, v) => (v.kettei === '' || v.kettei == null ? null : n('kettei')), showZero: true }),
+          it('13', '推定実行金額', 'suiteiGaku', { type: 'calc', unit: '円', calc: (n, v) => (v.kettei === '' || v.kettei == null ? null : n('kettei')), showZero: true })],
         [{ label: '　　粗利率', key: 'arari', type: 'calc', unit: '％', dec: 1, calc: (n) => pct(n('keiyakuGaku'), n('suiteiGaku')), span: 12 },
           it('14', '消費税相当額', 'tax', { type: 'calc', unit: '円', labelField: { key: 'taxRate', type: 'number', default: '10', unit2: '％' },
             // 切捨て（マイナス＝減額の時も 0 の方へ。Math.floor だと ▲ の額が1円大きくなる）
