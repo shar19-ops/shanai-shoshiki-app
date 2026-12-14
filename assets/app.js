@@ -314,7 +314,8 @@
         const ta = el;
         ta.classList.add('fit-box');
         const fit = () => {
-          ta.style.fontSize = ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
+          // data-pt：利用者が選んだ文字の大きさ（pt）。そこから始めて、入りきらなければ小さくする（本-安全-A0015。2026-12-14）
+          ta.style.fontSize = ta.dataset.pt ? ta.dataset.pt + 'pt' : ''; ta.style.lineHeight = ''; ta.style.minHeight = '';
           ta.classList.remove('shrunk');
           const H = ta.clientHeight; // 元の文字の大きさでの欄の高さ
           if (!ta.value || !H) return;

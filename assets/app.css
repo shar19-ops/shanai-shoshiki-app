@@ -580,6 +580,9 @@ table.grid.q15 td.q15-na { background: #f6f7f9; }
 table.grid.q15 td .inp { font-size: 8.5pt; }
 table.grid.q15 td.q15-memo { position: relative; vertical-align: top; }
 table.grid.q15 td.q15-memo textarea.inp { position: absolute; inset: 0; width: 100%; height: 100%; font-size: 8.5pt; line-height: 1.5; }
+/* 記述欄の文字の大きさの選択（画面だけ。見出しの横に小さく。2026-12-14） */
+table.grid.q15 .q15-size { margin-left: 1.5mm; vertical-align: middle; font-size: 6.5pt; font-weight: normal; padding: 0; height: auto; border: 1px solid #c9d0dc; border-radius: 3px; background: #fff; color: #555; cursor: pointer; }
+
 table.grid.q15 tr.q15-total > td { border-top: 1.5px solid var(--line); }
 table.grid.q15 tr.q15-sign td { height: 7mm; }
 table.grid.q15 td.q15-eval { padding: 0; }
