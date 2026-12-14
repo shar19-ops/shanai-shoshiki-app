@@ -141,8 +141,10 @@
         [it('07', '工事場所(漢字)', 'place', { span: 24, maxlength: 30, placeholder: '30文字以内（06で候補を選ぶと先頭に名称が入ります。続きに番地などを入力）' })],
         [sel('08', '推定・確定識別', 'suitei', ['1：確定', '2：推定'], { span: 12 }), sel('09', '注文書類識別', 'chumon', ['1：注文書（契約書含む）', '2：承諾書'], { span: 12 })],
         '■ 金額',
-        [it('10', '契約金額', 'keiyakuGaku', { type: 'money', unit: '円' }), it('11', '決定実行金額', 'kettei', { type: 'money', unit: '円', req: false })],
-        [it('12', '最終見積金額', 'saishu', { type: 'money', unit: '円' }), it('13', '推定実行金額', 'suiteiGaku', { type: 'money', unit: '円' })],
+        // 11. 決定実行金額は必須、12. は「原価見積金額」（2026-12-14 ユーザー指定。11 ＝ 12 ＝ 13 なので、12・13 は 11 の金額を自動で入れる欄（手入力なし））
+        [it('10', '契約金額', 'keiyakuGaku', { type: 'money', unit: '円' }), it('11', '決定実行金額', 'kettei', { type: 'money', unit: '円' })],
+        [it('12', '原価見積金額', 'saishu', { type: 'calc', unit: '円', calc: (n, v) => (v.kettei === '' || v.kettei == null ? null : n('kettei')), showZero: true }),
+          it('13', '推定実行金額', 'suiteiGaku', { type: 'calc', unit: '円', calc: (n, v) => (v.kettei === '' || v.kettei == null ? null : n('kettei')), showZero: true })],
         [{ label: '　　粗利率', key: 'arari', type: 'calc', unit: '％', dec: 1, calc: (n) => pct(n('keiyakuGaku'), n('suiteiGaku')), span: 12 },
           it('14', '消費税相当額', 'tax', { type: 'calc', unit: '円', labelField: { key: 'taxRate', type: 'number', default: '10', unit2: '％' },
             // 切捨て（マイナス＝減額の時も 0 の方へ。Math.floor だと ▲ の額が1円大きくなる）
