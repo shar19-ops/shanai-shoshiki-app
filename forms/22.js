@@ -111,22 +111,17 @@
     last = chiku.value;
   }
 
-  // 11. 決定実行金額と 13. 推定実行金額は基本同じ金額（2026-12-14 ユーザー指定）
-  // 片方を入力すると、もう片方が空（または前に自動で入れた金額のまま）の時だけ同じ金額を入れる。
-  // 手で入力した欄はそれ以降は連動しない（違う金額にもできる）。空にすると、また連動する
+  // 11. 決定実行金額 ＝ 12. 原価見積金額 ＝ 13. 推定実行金額（2026-12-14 ユーザー指定）
+  // 11. を入力すると、12.・13. に同じ金額を入れる（12.・13. は手でも直せるが、11. を直すとまた 11. と同じになる）
   function bindSame({ inputs, setVal }) {
-    const ik = inputs.kettei, is = inputs.suiteiGaku;
-    if (!ik || !is) return;
-    const auto = { kettei: false, suiteiGaku: false }; // 自動で入れた金額のままか
-    [['kettei', ik, 'suiteiGaku', is], ['suiteiGaku', is, 'kettei', ik]].forEach(([a, ia, b, ib]) => {
-      const sync = (e) => {
-        if (e.type === 'input') auto[a] = ia.value === '';
-        if (auto[a]) return; // 自動で入った欄のカンマ付けなどでは相手を変えない
-        if (ib.value === '' || auto[b]) { ib.value = ia.value; setVal(b, ib.value); auto[b] = ib.value !== ''; }
-      };
-      ia.addEventListener('input', sync);
-      ia.addEventListener('blur', sync); // カンマ付きの表示にそろえる
+    const src = inputs.kettei;
+    if (!src) return;
+    const copy = () => ['saishu', 'suiteiGaku'].forEach((k) => {
+      const el = inputs[k];
+      if (el && el.value !== src.value) { el.value = src.value; setVal(k, el.value); }
     });
+    src.addEventListener('input', copy);
+    src.addEventListener('blur', copy); // カンマ付きの表示にそろえる
   }
 
   FORM_DEFS['22'] = {
@@ -159,7 +154,7 @@
         [it('07', '工事場所(漢字)', 'place', { span: 24, maxlength: 30, placeholder: '30文字以内（06で候補を選ぶと先頭に名称が入ります。続きに番地などを入力）' })],
         [sel('08', '推定・確定識別', 'suitei', ['1：確定', '2：推定'], { span: 12 }), sel('09', '注文書類識別', 'chumon', ['1：注文書（契約書含む）', '2：承諾書'], { span: 12 })],
         '■ 金額',
-        // 11. 決定実行金額は必須、12. は「原価見積金額」（2026-12-14 ユーザー指定。11 と 13 は連動：bindSame）
+        // 11. 決定実行金額は必須、12. は「原価見積金額」（2026-12-14 ユーザー指定。11 の金額を 12・13 に入れる：bindSame）
         [it('10', '契約金額', 'keiyakuGaku', { type: 'money', unit: '円' }), it('11', '決定実行金額', 'kettei', { type: 'money', unit: '円' })],
         [it('12', '原価見積金額', 'saishu', { type: 'money', unit: '円' }), it('13', '推定実行金額', 'suiteiGaku', { type: 'money', unit: '円' })],
         [{ label: '　　粗利率', key: 'arari', type: 'calc', unit: '％', dec: 1, calc: (n) => pct(n('keiyakuGaku'), n('suiteiGaku')), span: 12 },
