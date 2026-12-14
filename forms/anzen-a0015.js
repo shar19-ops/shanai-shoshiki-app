@@ -22,9 +22,10 @@
     ['『作業環境管理はよいか』', [
       ['朝礼･KYK･その他、災防協･安全衛生協議会の参加', 7],
       ['服装･保護帽(安全帯･保護帽･マスク･メガネ等)の着用･使用', 5],
-      ['移動足場(脚立･可搬式作業台・高所作業車)の点検･適正使用', 6],
-      ['火元責任者、消火器の設置･表示', 2],
-      ['資材置場･作業場の整理整頓･清掃', 5],
+      // 3〜5 は 2026-12-14 ユーザー指定で文言を追加（電動工具／作業主任者等の掲示／感電防止・落下防止）
+      ['移動足場(脚立･可搬式作業台・高所作業車・電動工具)の点検･適正使用', 6],
+      ['火元責任者、消火器の設置･表示、作業主任者等の掲示', 2],
+      ['資材置場･作業場の整理整頓･清掃・感電防止・落下防止', 5],
       ['労働災害(通勤災害含む)を起こしていないか', 20],
     ]],
   ];
@@ -58,18 +59,41 @@
     evSync.style.display = 'none';
     const num = (k) => field({ key: k, type: 'number', align: 'center', dec: 0 });
     const calc = (k, fn) => field({ key: k, type: 'calc', align: 'center', calc: fn });
+    let shidoTh; // 指導・指示事項の見出し（文字の大きさの選択を入れる）
     const tb = h('tbody');
     tb.append(h('tr', null,
       h('th', null, 'No.'), h('th', { colspan: 2 }, '点　検　事　項'), h('th', null, '点数'),
       // 評点の見出しの下に、その回の点検実施月日（月/日）を自動で表示
       ...COLS.map((c) => h('th', { class: 'q15-sc' }, '評点', h('div', { class: 'q15-md' }, calc(`md${c}`, (n, v) => md(v[`insp${c}`]))))),
-      h('th', null, '指導・指示事項')));
+      shidoTh = h('th', null, '指導・指示事項')));
+    // 記述欄（指導・指示事項・講評・現場の特記事項）：入りきらないときは文字を自動で小さくする（fitBox。前は印刷でスクロールバーが出た）
+    //   右上の選択で文字の大きさを選べる（画面だけ。<key>.pt に保存。選んだ大きさで入りきらなければ、そこから小さくなる）。2026-12-14 ユーザー指定
+    const SIZES = [['', '文字：標準'], ['10', '文字：大'], ['7.5', '文字：小'], ['6.5', '文字：極小']];
+    const memo = (k) => {
+      const ta = field({ key: k, type: 'textarea', plain: true, lines: 1, fitBox: true });
+      // fitBox は行数で高さを決める（1行分）ので外して、セルいっぱい（CSS の height:100%）を欄の高さにする
+      ta.style.height = '';
+      const apply = () => {
+        const pt = values[`${k}.pt`];
+        if (pt) ta.dataset.pt = pt; else delete ta.dataset.pt;
+        ta.dispatchEvent(new Event('blur')); // fitBox で測り直す
+      };
+      const sel = h('select', { class: 'q15-size no-print', title: '文字の大きさ（入りきらないときは自動で小さくなります）',
+        onchange: (e) => { setVal(`${k}.pt`, e.target.value); apply(); } },
+      ...SIZES.map(([v, l]) => h('option', { value: v }, l)));
+      sel.value = values[`${k}.pt`] || '';
+      requestAnimationFrame(apply);
+      return { ta, sel };
+    };
+    // 文字の大きさの選択は欄の中ではなく見出しの横に（欄の中だと1行目の文字に重なる）
+    const M = { shido: memo('shido'), kohyo: memo('kohyo'), tokki: memo('tokki') };
+    shidoTh.append(M.shido.sel);
     // 右の列：指導・指示事項（3番目の見出しの「2」まで）、講評、総合評価
     let row = 0;
     const rightCol = (tr) => {
-      if (row === 0) tr.append(h('td', { class: 'q15-memo', rowspan: 17 }, field({ key: 'shido', type: 'textarea', plain: true, lines: 1 })));
-      else if (row === 17) tr.append(h('td', { class: 'lbl' }, '講　評'));
-      else if (row === 18) tr.append(h('td', { class: 'q15-memo', rowspan: 4 }, field({ key: 'kohyo', type: 'textarea', plain: true, lines: 1 })));
+      if (row === 0) tr.append(h('td', { class: 'q15-memo', rowspan: 17 }, M.shido.ta));
+      else if (row === 17) tr.append(h('td', { class: 'lbl' }, '講　評', M.kohyo.sel));
+      else if (row === 18) tr.append(h('td', { class: 'q15-memo', rowspan: 4 }, M.kohyo.ta));
       row++;
     };
     SECTIONS.forEach(([title, items], s) => {
@@ -86,13 +110,13 @@
       rightCol(st); tb.append(st);
     });
     tb.append(h('tr', { class: 'q15-total' },
-      h('td', { class: 'lbl', colspan: 2 }, '現　場　の　特　記　事　項'), h('td', { class: 'lbl' }, '合　計'), h('td', { class: 'q15-c' }, '100'),
+      h('td', { class: 'lbl', colspan: 2 }, '現　場　の　特　記　事　項', M.tokki.sel), h('td', { class: 'lbl' }, '合　計'), h('td', { class: 'q15-c' }, '100'),
       ...COLS.map((c) => h('td', null, calc(`total${c}`, (n) => total(n, c)))),
       h('td', { class: 'lbl' }, '総　合　評　価')));
     // 評価者・現場責任者・工事長/工事課長：回ごとに名前
     [['hyoka', '評価者'], ['sekinin', '現場責任者'], ['kojicho', '工事長/工事課長']].forEach(([k, label], r) => {
       tb.append(h('tr', { class: 'q15-sign' },
-        r === 0 ? h('td', { class: 'q15-memo', colspan: 2, rowspan: 3 }, field({ key: 'tokki', type: 'textarea', plain: true, lines: 1 })) : null,
+        r === 0 ? h('td', { class: 'q15-memo', colspan: 2, rowspan: 3 }, M.tokki.ta) : null,
         h('td', { class: 'lbl', colspan: 2 }, label),
         ...COLS.map((c) => h('td', null, field({ key: `${k}${c}`, align: 'center' }))),
         r === 0 ? h('td', { class: 'q15-eval', rowspan: 3 }, evSync, h('div', { class: 'q15-evals' },
@@ -136,7 +160,8 @@
     ],
     blocks: [
       { type: 'grid', lw: 4, dense: true, rowH: 5.5, rows: [
-        [{ label: '事業所', key: 'office', unit: '本部', span: 8 },
+        // 事業所の後ろの「本部」は削除（2026-12-14 ユーザー指定）
+        [{ label: '事業所', key: 'office', span: 8 },
           { label: '完成月', key: 'kansei', type: 'ym', lw: 3, span: 7 },
           { label: '建築会社', key: 'kenchiku', lw: 3, span: 9 }],
         insp(1), insp(2), insp(3),
