@@ -94,5 +94,29 @@
       ] },
       { type: 'notes', items: ['※1 本月報は施工中、毎月1日に提出すること。　2 竣工時は竣工報告書を提出のこと。　　保管：工事本部、支店工事部門'] },
     ],
+    // desknet's NEO の申請書へ送る（試作 2026-12-15、背景版）。左が Y-Format のキー、右が desknet の部品名
+    desknet: (() => {
+      const fields = {
+        ym: '年月', koban: '工番', subject: '件名', addr: '所在地', tel: '現場TEL', keiyakusaki: '契約先',
+        keiyaku: '契約金額', dekidaka: '出来高', kenchiku: '建築会社', dept: '部署', dairinin: '現場代理人', sekkei: '設計事務所',
+        gijutsusha: '監理技術者・主任技術者', seshu: '施主', kakari: '現場係員', gaiyo: '概要',
+        kFrom: '工期（開始）', kTo: '工期（終了）', genkaRitsu: '実行予算に対する現在の原価の率', kojihan: '工事班',
+        evalComment: '自己評価のコメント', jokyo: '現場の状況',
+        hv: '電力会社申込番号（高圧）', lvP: '低圧（電力）', lvL: '低圧（電灯）', pvP: '太陽光連系（電力）', pvL: '太陽光連系（電灯）',
+        hoan_plan1: '産業保安監督部（主任技術者）1', hoan_plan2: '産業保安監督部（保安規程）1',
+        hoan_set1: '産業保安監督部（主任技術者）2', hoan_set2: '産業保安監督部（保安規程）2',
+        mondai: '現状の問題点', shijiTanto: '工事長・支店長の指示事項（担当者へ）', shijiKobai: '工事長・支店長の指示事項（購買・営業本部へ）',
+      };
+      const convert = {
+        // 年月 2026-12 → 2026年12月
+        ym: (v) => (/^\d{4}-\d{2}$/.test(v) ? `${v.slice(0, 4)}年${Number(v.slice(5))}月` : v),
+      };
+      EVAL.forEach((t, i) => { fields[`eval${i + 1}`] = `${i + 1}．${t}`; fields[`prev${i + 1}`] = `${i + 1}．前月`; });
+      for (let m = 1; m <= 12; m++) { fields[`kakunin${m}`] = `提出状況（${m}月）`; convert[`kakunin${m}`] = (v) => (v === '1' ? '〇' : ''); }
+      [6, 7, 8, 9].forEach((n, i) => { fields[`fireHead${n}`] = `消防の追加項目名${i + 1}`; });
+      const FN = ['自火報', '誘導灯', '非常コンセント', '変電', '発電', '追加1', '追加2', '追加3', '追加4'];
+      FN.forEach((t, i) => { fields[`fire_plan${i + 1}`] = `消防計画届（${t}）`; fields[`fire_set${i + 1}`] = `消防設置届（${t}）`; });
+      return { form: '本-工務-A0070 施工管理月報（背景版・試作）', fields, convert };
+    })(),
   };
 })();

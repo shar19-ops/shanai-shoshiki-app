@@ -1545,7 +1545,12 @@
     const numKeys = new Set();
     (def.blocks || []).forEach((b) => (b.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c) => { if (c && c.key && (c.type === 'money' || c.type === 'number')) numKeys.add(c.key); })));
     const fields = {};
-    Object.entries(m.fields || {}).forEach(([k, name]) => { const v = numKeys.has(k) ? num(values[k]) : plain(values[k]); if (v) fields[name] = v; });
+    // m.convert[key]：desknet に合わせて値を変える関数（例：年月 2026-12 → 2026年12月、印 1 → 〇）
+    Object.entries(m.fields || {}).forEach(([k, name]) => {
+      let v = numKeys.has(k) ? num(values[k]) : plain(values[k]);
+      if (m.convert && m.convert[k]) v = plain(m.convert[k](v, values));
+      if (v) fields[name] = v;
+    });
     const tables = {};
     Object.entries(m.tables || {}).forEach(([k, t]) => {
       const blk = (def.blocks || []).find((b) => b.key === k) || {};
