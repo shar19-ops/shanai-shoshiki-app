@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121501"> <!-- 版番号は form.html と同じ -->
+<link rel="stylesheet" href="assets/app.css?v=2026121502"> <!-- 版番号は form.html と同じ -->
 <style>
   .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
   .intro { background: #fff; border-radius: 6px; padding: 12px 16px; font-size: 10pt; line-height: 1.7; margin-bottom: 14px; }
@@ -94,6 +94,19 @@
   .grp-head .ct { font-weight: 400; margin-left: 2px; }
   .grp-body { display: none; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; margin-top: 8px; }
   .grp.open .grp-body { display: grid; }
+  /* 改訂履歴タブ（forms/history.js。2026-12-15 ユーザー指定）：日付・帳票番号・帳票名・内容を新しい順に1件ずつ */
+  .list .hist { grid-column: 1 / -1; background: #fff; border-radius: 6px; overflow: hidden; }
+  .hist .h-row { display: grid; grid-template-columns: 124px 1fr; gap: 4px 12px; padding: 9px 14px; border-top: 1px solid #e3e7ee; font-size: 10pt; line-height: 1.6; }
+  .hist .h-row:first-child { border-top: 0; }
+  .hist .h-date { color: #4a5a7a; font-weight: 700; white-space: nowrap; }
+  .hist .h-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .hist .h-no { font-size: 9pt; color: #fff; background: var(--accent); border-radius: 3px; padding: 1px 6px; text-decoration: none; white-space: nowrap; }
+  .hist a.h-no:hover { filter: brightness(1.2); }
+  .hist .h-no.q { background: #2e7d5b; }
+  .hist span.h-no { background: #8a909b; }
+  .hist .h-t { font-weight: 700; }
+  .hist .h-s { grid-column: 2; color: #333; }
+  @media (max-width: 560px) { .hist .h-row { grid-template-columns: 1fr; } .hist .h-s { grid-column: 1; } }
 </style>
 </head>
 <body>
@@ -111,7 +124,8 @@
   <input class="search" type="search" placeholder="帳票名・番号で絞り込み" id="q">
   <div class="list" id="list"></div>
 </div>
-<script src="forms/catalog.js?v=2026121501"></script>
+<script src="forms/catalog.js?v=2026121502"></script>
+<script src="forms/history.js?v=2026121502"></script>
 <script>
   (function () {
     var list = document.getElementById('list');
@@ -132,12 +146,13 @@
       try { localStorage.setItem(KKEY, kind); } catch (e) {}
     }
     if (!KINDS.some(function (k) { return k[0] === kind; })) kind = '一般';
-    var SUB = { '一般': '社内書式アプリ　一般社内書類', '品質': '社内書式アプリ　品質記録様式', '標準': '社内書式アプリ　標準・基準', '伝票': '社内書式アプリ　伝票', '見積': '社内書式アプリ　見積書･請求書' };
+    var SUB = { '一般': '社内書式アプリ　一般社内書類', '品質': '社内書式アプリ　品質記録様式', '標準': '社内書式アプリ　標準・基準', '伝票': '社内書式アプリ　伝票', '見積': '社内書式アプリ　見積書･請求書', '履歴': '社内書式アプリ　改訂履歴' };
     // 職種の絞り込みをしない種類と、そのときの案内（伝票は別アプリへのリンク。標準・基準は 2026-11-20 ユーザー指定で部署タグなし）
     var NO_CATS = {
       '伝票': '伝票は別のアプリが新しいタブで開きます。「使い方」から操作の説明を見られます。',
       '標準': '標準・基準の様式は、部署に関係なくすべて表示しています。',
-      '見積': '見積書・請求書は準備中です。'
+      '見積': '見積書・請求書は準備中です。',
+      '履歴': '帳票の改訂を、新しい順に最新の20件まで載せています。帳票番号を押すとその帳票が開きます。'
     };
     var WIP = window.KIND_WIP || {}; // 工事中のタブ（catalog.js の KIND_WIP。2026-12-07）
     // まだ出さないタブ（catalog.js の KIND_HIDDEN）：URL の ?kind= で開いたときだけ出す（覚えている種類がこれなら一般書式に戻す）
@@ -162,6 +177,7 @@
         kindsEl.appendChild(b);
       });
       document.getElementById('sub').textContent = SUB[kind];
+      document.getElementById('q').placeholder = kind === '履歴' ? '帳票名・番号・改訂の内容で絞り込み' : '帳票名・番号で絞り込み';
     }
     var q = '';
     function inCat(c) { return !cur || c.cat === '共通' || (Array.isArray(c.cat) && c.cat.indexOf(cur) >= 0); }
@@ -218,8 +234,40 @@
       box.appendChild(body);
       return box;
     }
+    // 改訂履歴タブ：forms/history.js の HISTORY を新しい順に（絞り込みは帳票番号・帳票名・内容）
+    var HIST_MAX = 20; // 改訂履歴に出す件数
+    function renderHistory() {
+      var box = document.createElement('div');
+      box.className = 'hist';
+      var isQ = {}; // 品質記録様式・標準・基準の番号は緑
+      CATALOG.forEach(function (c) { if (c.kind === '品質' || c.kind === '標準') isQ[c.id] = true; });
+      // 新しい順に並べ、最新の 20 件だけ出す（それより古いものは自動で出さない。2026-12-15 ユーザー指定）
+      var all = (window.HISTORY || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+      all.slice(0, HIST_MAX).forEach(function (h) {
+        var nos = h.f.map(function (x) { return x[0]; }).join(' ');
+        if (q && (nos + h.t + h.s).indexOf(q) < 0) return;
+        var row = document.createElement('div');
+        row.className = 'h-row';
+        row.innerHTML = '<div class="h-date"></div><div class="h-head"></div><div class="h-s"></div>';
+        row.querySelector('.h-date').textContent = h.d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日');
+        var head = row.querySelector('.h-head');
+        h.f.forEach(function (x) {
+          var a = document.createElement(x[1] ? 'a' : 'span');
+          a.className = 'h-no' + (isQ[x[1]] ? ' q' : '');
+          a.textContent = x[0];
+          if (x[1]) { a.href = 'form.html?id=' + x[1]; a.title = x[0] + ' を開く'; }
+          head.appendChild(a);
+        });
+        var t = document.createElement('span'); t.className = 'h-t'; t.textContent = h.t; head.appendChild(t);
+        row.querySelector('.h-s').textContent = h.s;
+        box.appendChild(row);
+      });
+      if (box.children.length) list.appendChild(box);
+      else { var em = document.createElement('div'); em.className = 'empty'; em.textContent = '該当する改訂はありません。'; list.appendChild(em); }
+    }
     function render() {
       list.innerHTML = '';
+      if (kind === '履歴') { renderHistory(); return; }
       var groups = {}, gorder = [];
       CATALOG.forEach(function (c) {
         if ((c.kind || '一般') !== kind) return;
