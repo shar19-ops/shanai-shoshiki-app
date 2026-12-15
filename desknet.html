@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121103">
+<link rel="stylesheet" href="assets/app.css?v=2026121501">
 <style>
   /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
      公開リポジトリなので、desknet の URL・社内の人名は書かない */
@@ -59,13 +59,14 @@
       <tr><th>Y-Format の帳票</th><th>desknet の申請書</th></tr>
       <tr><td>購-01 物品購入要求書</td><td>購-01 物品購入要求書</td></tr>
       <tr><td>総-02 業態調査依頼書</td><td>総-02 業態調査依頼書（背景版・試作）</td></tr>
+      <tr><td>本-工務-A0070 施工管理月報</td><td>本-工務-A0070 施工管理月報（背景版・試作）</td></tr>
     </table>
     <p class="note">試作中です。ほかの帳票は順に増やします。</p>
   </div>
 </div>
 <script>
   // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
-  fetch('assets/desknet-fill.js?v=2026121103').then((r) => r.text()).then((code) => {
+  fetch('assets/desknet-fill.js?v=2026121501').then((r) => r.text()).then((code) => {
     const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
     const a = document.getElementById('bm');
     a.href = href; a.classList.remove('wait');
