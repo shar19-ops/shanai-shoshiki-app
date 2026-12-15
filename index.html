@@ -152,7 +152,7 @@
       '伝票': '伝票は別のアプリが新しいタブで開きます。「使い方」から操作の説明を見られます。',
       '標準': '標準・基準の様式は、部署に関係なくすべて表示しています。',
       '見積': '見積書・請求書は準備中です。',
-      '履歴': '2026年12月からの帳票の改訂を、新しい順に載せています。帳票番号を押すとその帳票が開きます。'
+      '履歴': '帳票の改訂を、新しい順に最新の20件まで載せています。帳票番号を押すとその帳票が開きます。'
     };
     var WIP = window.KIND_WIP || {}; // 工事中のタブ（catalog.js の KIND_WIP。2026-12-07）
     // まだ出さないタブ（catalog.js の KIND_HIDDEN）：URL の ?kind= で開いたときだけ出す（覚えている種類がこれなら一般書式に戻す）
@@ -235,12 +235,15 @@
       return box;
     }
     // 改訂履歴タブ：forms/history.js の HISTORY を新しい順に（絞り込みは帳票番号・帳票名・内容）
+    var HIST_MAX = 20; // 改訂履歴に出す件数
     function renderHistory() {
       var box = document.createElement('div');
       box.className = 'hist';
       var isQ = {}; // 品質記録様式・標準・基準の番号は緑
       CATALOG.forEach(function (c) { if (c.kind === '品質' || c.kind === '標準') isQ[c.id] = true; });
-      (window.HISTORY || []).forEach(function (h) {
+      // 新しい順に並べ、最新の 20 件だけ出す（それより古いものは自動で出さない。2026-12-15 ユーザー指定）
+      var all = (window.HISTORY || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+      all.slice(0, HIST_MAX).forEach(function (h) {
         var nos = h.f.map(function (x) { return x[0]; }).join(' ');
         if (q && (nos + h.t + h.s).indexOf(q) < 0) return;
         var row = document.createElement('div');
