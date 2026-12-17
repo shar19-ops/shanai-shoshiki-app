@@ -37,7 +37,21 @@
     return h('table', { class: 'grid h47' }, h('colgroup', null, ...[6, null, 10, 75].map((w) => h('col', { style: w ? `width:${w}mm` : null }))), tb);
   } };
 
+  // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名
+  // 合否 q1〜q27 は desknet のプルダウン（合・否・－）、処置は「処置1」〜「処置27」
+  const nItems = ITEMS.reduce((s, [, items]) => s + items.length, 0);
+  const dnFields = { koban: '工番', subject: '件名', chumon: '注文者', kingaku: '契約金額', kFrom: '工期（開始）', kTo: '工期（終了）',
+    busho: '部署', shocho: '所長', kensabi: '検査日', zenkai: '前回検査日', kenchiku: '建築現況', denki: '電気設備現況', shokan: '所感' };
+  // 契約金額は表の上（headBlocks）にあるので、カンマ・￥はここで外す
+  const dnConvert = { kingaku: (v) => v.replace(/[,，￥¥円\s]/g, '') };
+  for (let n = 1; n <= nItems; n++) {
+    dnFields[`q${n}`] = `合否${n}`;
+    dnFields[`q${n}.shochi`] = `処置${n}`;
+    dnConvert[`q${n}`] = (v) => (v === '／' ? '－' : v); // 前の版で保存した ／ は －（対象外）
+  }
+
   FORM_DEFS['hin-a0047'] = {
+    desknet: { form: '本-品質-A0047 現場巡回検査報告書（背景版・試作）', fid: 32, fields: dnFields, convert: dnConvert },
     code: '本-品質-A0047', title: '現場巡回検査報告書',
     iso: '【8.2.3】プロセスの監視及び測定', // 元の様式の右上の表示。ヘッダーの番号の後ろに（ユーザー指定）
     seitei: '00/11/10', kaitei: '26/11/17', // フッター：制定日は元の様式のまま、最終改訂日はユーザー指定
