@@ -1543,7 +1543,8 @@
     const num = (v) => plain(v).replace(/[,，￥¥円\s]/g, '');
     // 金額・数値の欄（表の外）はカンマなどを外して送る
     const numKeys = new Set();
-    (def.blocks || []).forEach((b) => (b.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c) => { if (c && c.key && (c.type === 'money' || c.type === 'number')) numKeys.add(c.key); })));
+    // 表部品（type 'table'）の rows は行数（数）なので、配列のときだけ見る（2026-12-17 購-01 で止まっていたのを修正）
+    (def.blocks || []).forEach((b) => (Array.isArray(b.rows) ? b.rows : []).forEach((row) => Array.isArray(row) && row.forEach((c) => { if (c && c.key && (c.type === 'money' || c.type === 'number')) numKeys.add(c.key); })));
     const fields = {};
     // m.convert[key]：desknet に合わせて値を変える関数（例：年月 2026-12 → 2026年12月、印 1 → 〇）
     Object.entries(m.fields || {}).forEach(([k, name]) => {
