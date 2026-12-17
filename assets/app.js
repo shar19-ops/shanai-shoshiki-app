@@ -1566,11 +1566,39 @@
     const skipped = Object.entries(m.skip || {}).filter(([k]) => plain(values[k])).map(([, label]) => label);
     return { v: 1, form: m.form, code: def.code, fields, tables, skipped };
   }
+  // desknet の URL（…/dneo/ まで）は公開リポジトリに書かず、使い方ページ（desknet.html）で各自が登録してブラウザに保存する（2026-12-17）
+  const DESKNET_URL_KEY = 'yformat.desknetUrl';
+  function desknetEntryUrl() {
+    let base = '';
+    try { base = localStorage.getItem(DESKNET_URL_KEY) || ''; } catch (e) { /* 保存領域が使えない */ }
+    if (!base) return '';
+    // 「申請の作成」を、この帳票の申請書（fid）を選んだ状態で開く
+    return base + 'zflow.cgi?cmd=flowindex#cmd=flowentry' + (def.desknet.fid ? '&fid=' + def.desknet.fid : '');
+  }
+  // 画面の下に数秒だけ出すお知らせ（alert だと desknet を開いた後に止まるため）
+  function desknetNotice(msg) {
+    const n = h('div', { class: 'dn-notice no-print', style: 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#1f3f8f;color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;line-height:1.6;white-space:pre-line;max-width:90vw' }, msg);
+    document.body.appendChild(n);
+    setTimeout(() => n.remove(), 8000);
+  }
   async function sendDesknet() {
-    const text = 'YFORMAT-DESKNET:' + JSON.stringify(desknetPayload());
+    const payload = desknetPayload();
+    const text = 'YFORMAT-DESKNET:' + JSON.stringify(payload);
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { /* クリップボードが使えない */ }
-    const steps = '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く\n2. 申請書「' + def.desknet.form + '」を選ぶ\n3. ブックマークの「Y-Format から入力」を押す\n4. 内容を確かめて「作成内容の確認」→「作成」';
+    const skippedMsg = payload.skipped.length ? `\n※ desknet の申請書に無い欄は送っていません：${payload.skipped.join('、')}` : '';
+    const url = desknetEntryUrl();
+    // コピーできたら desknet の「申請の作成」を開く（コピーより先に開くと、こちらの画面が裏に回ってコピーできない）
+    if (ok && url) {
+      const w = window.open(url, 'yformat-desknet');
+      if (w) {
+        desknetNotice(`入力内容をコピーして、desknet の申請書「${def.desknet.form}」を開きました。\ndesknet の画面で「Y-Format から入力」を押してください。${skippedMsg}`);
+        return;
+      }
+    }
+    const steps = (url ? '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く（自動で開けませんでした）' : '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く')
+      + '\n2. 申請書「' + def.desknet.form + '」を選ぶ\n3. 「Y-Format から入力」を押す\n4. 内容を確かめて「作成内容の確認」→「作成」'
+      + (url ? '' : '\n\n※ 使い方のページ（desknet へ送る）で desknet の URL を登録すると、このボタンで desknet が自動で開きます。') + skippedMsg;
     if (ok) { alert('desknet へ送る内容をコピーしました。\n\n' + steps); return; }
     prompt('コピーできませんでした。下の文字をすべて選んでコピー（Ctrl＋C）してから、desknet で「Y-Format から入力」を押してください。\n\n' + steps, text);
   }
