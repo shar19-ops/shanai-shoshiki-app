@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121701">
+<link rel="stylesheet" href="assets/app.css?v=2026121702">
 <style>
   /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
      公開リポジトリなので、desknet の URL・社内の人名は書かない */
@@ -97,7 +97,7 @@
     show();
   })();
   // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
-  fetch('assets/desknet-fill.js?v=2026121701').then((r) => r.text()).then((code) => {
+  fetch('assets/desknet-fill.js?v=2026121702').then((r) => r.text()).then((code) => {
     const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
     const a = document.getElementById('bm');
     a.href = href; a.classList.remove('wait');

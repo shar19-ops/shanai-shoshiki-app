@@ -1575,11 +1575,22 @@
     // 「申請の作成」を、この帳票の申請書（fid）を選んだ状態で開く
     return base + 'zflow.cgi?cmd=flowindex#cmd=flowentry' + (def.desknet.fid ? '&fid=' + def.desknet.fid : '');
   }
-  // 画面の下に数秒だけ出すお知らせ（alert だと desknet を開いた後に止まるため）
-  function desknetNotice(msg) {
-    const n = h('div', { class: 'dn-notice no-print', style: 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#1f3f8f;color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;line-height:1.6;white-space:pre-line;max-width:90vw' }, msg);
+  // desknet の画面の URL から「…/dneo/」までを取り出して保存（desknet.html の登録欄と同じ決まり）
+  function saveDesknetUrl(raw) {
+    const m = String(raw || '').trim().match(/^(https:\/\/[^\s#?]*?\/dneo\/)/);
+    if (!m) return false;
+    try { localStorage.setItem(DESKNET_URL_KEY, m[1]); return true; } catch (e) { return false; }
+  }
+  // 画面の下に出すお知らせ（alert だと desknet を開いた後に止まるため）。openUrl があれば「desknet を開く」ボタンを付ける
+  function desknetNotice(msg, openUrl) {
+    document.querySelectorAll('.dn-notice').forEach((x) => x.remove());
+    const n = h('div', { class: 'dn-notice no-print', style: 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#1f3f8f;color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;line-height:1.6;white-space:pre-line;max-width:90vw' },
+      msg,
+      openUrl ? h('div', { style: 'margin-top:8px;display:flex;gap:8px;justify-content:flex-end' },
+        h('button', { type: 'button', style: 'font-size:14px;font-weight:700;padding:6px 14px;border-radius:6px;border:0;background:#fff;color:#1f3f8f;cursor:pointer', onclick: () => { window.open(openUrl, 'yformat-desknet'); n.remove(); } }, 'desknet を開く'),
+        h('button', { type: 'button', style: 'font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer', onclick: () => n.remove() }, '閉じる')) : null);
     document.body.appendChild(n);
-    setTimeout(() => n.remove(), 8000);
+    if (!openUrl) setTimeout(() => n.remove(), 8000);
   }
   async function sendDesknet() {
     const payload = desknetPayload();
@@ -1587,20 +1598,28 @@
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { /* クリップボードが使えない */ }
     const skippedMsg = payload.skipped.length ? `\n※ desknet の申請書に無い欄は送っていません：${payload.skipped.join('、')}` : '';
-    const url = desknetEntryUrl();
-    // コピーできたら desknet の「申請の作成」を開く（コピーより先に開くと、こちらの画面が裏に回ってコピーできない）
-    if (ok && url) {
-      const w = window.open(url, 'yformat-desknet');
-      if (w) {
-        desknetNotice(`入力内容をコピーして、desknet の申請書「${def.desknet.form}」を開きました。\ndesknet の画面で「Y-Format から入力」を押してください。${skippedMsg}`);
-        return;
+    const steps = '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く\n2. 申請書「' + def.desknet.form + '」を選ぶ\n3. 「Y-Format から入力」を押す\n4. 内容を確かめて「作成内容の確認」→「作成」';
+    if (!ok) { prompt('コピーできませんでした。下の文字をすべて選んでコピー（Ctrl＋C）してから、desknet で「Y-Format から入力」を押してください。\n\n' + steps, text); return; }
+    let url = desknetEntryUrl();
+    let asked = false;
+    // URL が未登録なら、その場で登録できるようにする（2026-12-17：使い方ページの場所が分からないとの声）
+    if (!url) {
+      asked = true;
+      if (confirm('desknet へ送る内容をコピーしました。\n\ndesknet\'s NEO の URL がまだ登録されていません。\n登録すると、このボタンで desknet の申請書が自動で開くようになります。\n\nいま登録しますか？（desknet\'s NEO の画面のアドレスバーの URL を貼り付けます）')) {
+        for (;;) {
+          const raw = prompt('desknet\'s NEO の画面（どの画面でも可）のアドレスバーの URL を貼り付けて OK を押してください。\n（https:// で始まり、途中に /dneo/ がある URL）', '');
+          if (raw === null) break;
+          if (saveDesknetUrl(raw)) { url = desknetEntryUrl(); break; }
+          alert('desknet\'s NEO の URL ではないようです。もう一度貼り付けてください。');
+        }
       }
+      if (!url) { alert('desknet へ送る内容はコピー済みです。\n\n' + steps + '\n\n※ URL はあとから「desknet へ送る」の横の「使い方」で登録できます。' + skippedMsg); return; }
     }
-    const steps = (url ? '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く（自動で開けませんでした）' : '1. desknet\'s NEO の「ワークフロー → 申請の作成」を開く')
-      + '\n2. 申請書「' + def.desknet.form + '」を選ぶ\n3. 「Y-Format から入力」を押す\n4. 内容を確かめて「作成内容の確認」→「作成」'
-      + (url ? '' : '\n\n※ 使い方のページ（desknet へ送る）で desknet の URL を登録すると、このボタンで desknet が自動で開きます。') + skippedMsg;
-    if (ok) { alert('desknet へ送る内容をコピーしました。\n\n' + steps); return; }
-    prompt('コピーできませんでした。下の文字をすべて選んでコピー（Ctrl＋C）してから、desknet で「Y-Format から入力」を押してください。\n\n' + steps, text);
+    // コピーのあと desknet の「申請の作成」を開く（コピーより先に開くと、こちらの画面が裏に回ってコピーできない）
+    const w = asked ? null : window.open(url, 'yformat-desknet');
+    if (w) { desknetNotice(`入力内容をコピーして、desknet の申請書「${def.desknet.form}」を開きました。\ndesknet の画面で「Y-Format から入力」を押してください。${skippedMsg}`); return; }
+    // 登録した直後や、ポップアップが止められたときはボタンで開いてもらう
+    desknetNotice((asked ? 'desknet の URL を登録しました（次からはボタンを押すと自動で開きます）。\n' : '') + `入力内容をコピーしました。「desknet を開く」を押し、desknet の画面で「Y-Format から入力」を押してください。${skippedMsg}`, url);
   }
 
   // ---------- ファイルへの保存・読み込み（def.fileIO） ----------
@@ -1920,6 +1939,8 @@
       def.selfStamp ? h('button', { onclick: () => openStampDialog() }, '押印設定') : null,
       // desknet's NEO の申請書へ流し込む内容をコピー（def.desknet がある帳票だけ。試作 2026-12-11）
       def.desknet ? h('button', { class: 'tb-attach', onclick: () => sendDesknet(), title: `desknet's NEO の申請書「${def.desknet.form}」に入力する内容をコピーします` }, 'desknet へ送る') : null,
+      // 使い方のページ（desknet の URL の登録・ブックマーク）への入り口（2026-12-17）
+      def.desknet ? h('a', { class: 'tb-help', href: 'desknet.html', target: '_blank', rel: 'noopener', title: '「desknet へ送る」の使い方・desknet の URL の登録' }, '使い方') : null,
       // attach：付属帳票を開くボタン（工-04 → 工-14 など。事業所・工番・件名を転記）
       ...(def.attach || []).map((a) => h('button', { class: 'tb-attach', onclick: () => openAttach(a), title: `付属帳票「${a.code} ${a.title}」を新しいタブで開きます（${Object.values(a.labels || {}).join('・')}を転記）` }, `付属：${a.code} ${a.title}`)),
       // printNote：印刷の前に注意を出す（両面印刷など。A3の帳票は用紙の注意を自動で出す。修正指示書）
