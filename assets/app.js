@@ -1748,12 +1748,27 @@
     }
     setSaved(`${files.length} 件のファイルに分けて保存しました（ダウンロード）`);
   }
+  // ファイルの文字を読む（読めなかったときは '' にして、parseData で知らせる）
+  async function readText(f) {
+    try { return await f.text(); } catch (e) { return ''; }
+  }
   // ファイルの中身を読む。Y-Format のファイルでなければ知らせて null
-  function parseData(text) {
+  // f：読んだファイル（名前・大きさを知らせるのに使う）。先頭の BOM・前後の空白は飛ばす
+  // 2026-12-17：iPad（Safari・OneDrive のファイル）で読み込めなかったので、原因が分かるようにファイル名・大きさ・先頭の文字を出す
+  function parseData(text, f) {
+    const src = String(text || '').replace(/^﻿/, '').trim();
     let data = null;
-    try { data = JSON.parse(text); } catch (e) { data = null; }
+    try { data = JSON.parse(src); } catch (e) { data = null; }
     if (!data || typeof data !== 'object' || !data.form || !data.values || typeof data.values !== 'object') {
-      alert('Y-Formatで保存したファイルとして読み込めませんでした。');
+      const info = f ? `\n\nファイル：${f.name || '（名前なし）'}（${f.size} バイト）` : '';
+      if (f && !src) {
+        alert('ファイルの中身が空でした。' + info
+          + '\n\nOneDrive などのファイルが、まだこの端末に届いていない（ダウンロードされていない）ことがあります。'
+          + '「ファイル」アプリでそのファイルを一度開く（またはこの iPad に保存する）と、読み込めるようになることがあります。');
+      } else {
+        const head = src.slice(0, 60).replace(/[\r\n\t]+/g, ' ');
+        alert('Y-Formatで保存したファイルとして読み込めませんでした。' + info + (f ? `\n先頭の文字：${head || '（なし）'}` : ''));
+      }
       return null;
     }
     return data;
@@ -1793,7 +1808,7 @@
         const [hd] = await window.showOpenFilePicker({ types: OPEN_TYPES, multiple: false });
         const f = await hd.getFile();
         // 再読み込みせずに入れ替えて、開いたファイルへそのまま上書きできるようにする
-        const data = parseData(await f.text());
+        const data = parseData(await readText(f), f);
         if (data) applyData(id, data, hd, hd.name);
         return;
       }
@@ -1805,7 +1820,7 @@
       const f = inp.files[0];
       inp.remove();
       if (!f) return;
-      const data = parseData(await f.text());
+      const data = parseData(await readText(f), f);
       if (data) applyData(id, data, null, f.name);
     });
     document.body.append(inp); inp.click();
@@ -1832,7 +1847,7 @@
       const hp = item && item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null;
       const f = e.dataTransfer.files[0];
       if (!f) return;
-      const data = parseData(await f.text());
+      const data = parseData(await readText(f), f);
       if (!data) return;
       let hd = null;
       try { hd = hp ? await hp : null; } catch (er) { hd = null; }
