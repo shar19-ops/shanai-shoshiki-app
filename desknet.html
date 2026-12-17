@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121705">
+<link rel="stylesheet" href="assets/app.css?v=2026121706">
 <style>
   /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
      公開リポジトリなので、desknet の URL・社内の人名は書かない */
@@ -79,6 +79,7 @@
       <tr><td>購-01 物品購入要求書</td><td>購-01 物品購入要求書（背景版・試作）</td></tr>
       <tr><td>総-02 業態調査依頼書</td><td>総-02 業態調査依頼書（背景版・試作）</td></tr>
       <tr><td>本-工務-A0070 施工管理月報</td><td>本-工務-A0070 施工管理月報（背景版・試作）</td></tr>
+      <tr><td>工-04 受注報告登録メモ</td><td>工-04 受注報告登録メモ（背景版・試作）<br><span class="note">自動計算の欄（推定実行金額・粗利率・消費税相当額・手形・合計）は desknet で計算します</span></td></tr>
       <tr><td>共-01 通勤用定期券購入申請書</td><td>共-01 通勤用定期券購入申請書（背景版・試作）<br><span class="note">路線は4本まで（5本目からは送れません）</span></td></tr>
     </table>
     <p class="note">試作中です。ほかの帳票は順に増やします。</p>
@@ -116,7 +117,7 @@
     show();
   })();
   // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
-  fetch('assets/desknet-fill.js?v=2026121705').then((r) => r.text()).then((code) => {
+  fetch('assets/desknet-fill.js?v=2026121706').then((r) => r.text()).then((code) => {
     const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
     const a = document.getElementById('bm');
     a.href = href; a.classList.remove('wait');
