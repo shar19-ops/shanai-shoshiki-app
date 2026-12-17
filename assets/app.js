@@ -1761,7 +1761,13 @@
     try { data = JSON.parse(src); } catch (e) { data = null; }
     if (!data || typeof data !== 'object' || !data.form || !data.values || typeof data.values !== 'object') {
       const info = f ? `\n\nファイル：${f.name || '（名前なし）'}（${f.size} バイト）` : '';
-      if (f && !src) {
+      // 2026-12-17：iPad の Safari で OneDrive のファイルを開くと、会社の管理設定（Intune のアプリ保護）で暗号化されたまま渡される
+      //   （先頭が MSMAMARPCRYPT）。会社用アプリの Microsoft Edge で開けば読める（ユーザーが実機で確認）
+      if (/^MSMAMARPCRYPT/.test(src)) {
+        alert('このファイルは、会社の管理設定で暗号化されたまま渡されたため読み込めません。' + info
+          + '\n\niPad・iPhone では、Safari ではなく Microsoft Edge（会社のアカウントでサインイン）で Y-Format を開き、'
+          + 'もう一度「ファイルを開く」から選んでください。');
+      } else if (f && !src) {
         alert('ファイルの中身が空でした。' + info
           + '\n\nOneDrive などのファイルが、まだこの端末に届いていない（ダウンロードされていない）ことがあります。'
           + '「ファイル」アプリでそのファイルを一度開く（またはこの iPad に保存する）と、読み込めるようになることがあります。');
