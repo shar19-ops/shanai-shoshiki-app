@@ -2664,6 +2664,6 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - PR #316：使い方（`torisetsu.html`）に「7. iPad で使う」（ブラウザ＝Edge／お気に入りに登録・ホーム画面には置けない／開く＝ファイルを開く／保存＝ダウンロード、毎回新しいファイル）。6. の注記は「iPad は 7.」に。印刷 3 → 4 ページ（`?v=2026121715`）
 - 配布用 PDF `社内書式アプリ化\Y-Format_保存と開き方（簡易取説）.pdf` を公開サイトから作り直し（4 ページ）。前の版は `旧\Y-Format_保存と開き方（簡易取説）_2026-12-08.pdf`
 - BOX に置いた .yfmt は Safari でも開けた（ユーザーが実機で確認。暗号化は会社の OneDrive だけ）→ 使い方 7. のブラウザの欄に「BOX に置いたファイルは Safari でも開けます」を追記（この記録の PR で）
-- 保存（ダウンロード）が iPad の Edge でできるかは未確認
+- iPad の Edge で「ファイルに保存」はできるが、保存先は OneDrive の「Microsoft Edge Downloads」しか選べない（会社の設定、ユーザーが実機で確認）→ PR #318 で使い方 7. の保存の欄を「OneDrive の「Microsoft Edge Downloads」フォルダに入ります（保存先は選べません…）。整理するときは OneDrive アプリで自分のフォルダへ」に（版番号 `2026121717`、配布用 PDF も作り直し）
 - 修正指示書 No.229
 - 改訂履歴：`forms/history.js` の先頭に 1 件足し、21 件目（2026-12-04 工-13）を消した（この記録の PR で。版番号 `2026121716`）
