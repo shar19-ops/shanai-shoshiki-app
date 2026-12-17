@@ -7,6 +7,16 @@ FORM_DEFS['27'] = {
   stamps: [
     { boxes: ['承認', '確認', '確認', '確認', '発行'] },
   ],
+  // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名。fid：desknet の申請書ID
+  desknet: {
+    form: '経-01 得意先コード登録（変更）票（背景版・試作）', fid: 26,
+    fields: { date: '作成日', kubun: '登録の区分', mokuteki: '登録の目的', code: '得意先コード',
+      name: '1. 正式名称（漢字）', abbr: '2. 略称（漢字）', kana1: '3. 呼出名称（カナ）1', kana2: '3. 呼出名称（カナ）2',
+      pref: '4. 都道府県コード', area: '5. 地区番号', addr1: '6. 所在地1', addr2: '6. 所在地2', zip: '7. 郵便番号',
+      tel: '8. TEL番号', fax: '9. FAX番号', kigyotai: '10. 企業体コード', kanmin: '11. 官民識別',
+      dekidaka: '12. 出来高締日', seikyu: '13. 請求締日', shiharai: '14. 支払日', genkin: '15. 現金', tegata: '16. 手形', site: '17. サイト',
+      chosa: '有無の選択', shoryaku: '省略理由識別', yoteiGaku: '受注予定額', riyu: '省略理由' },
+  },
   blocks: [
     { type: 'grid', lalign: 'left', lw: 6, rows: [
       [{ label: '登録の区分', key: 'kubun', type: 'select', options: ['1：追加', '2：変更', '3：削除', '4：少額受注の解除'], span: 12 }, { span: 12 }],
