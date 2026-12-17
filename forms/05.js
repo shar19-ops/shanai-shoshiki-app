@@ -15,6 +15,21 @@
     selfStamp: '印', // 本人欄は氏名横の「印」欄（stampCell）
     meta: [{ label: '提出日', key: 'date', type: 'date' }],
     bottomStamps: ['登録済検印'], // 下部（フッターの上）に置く押印欄
+    // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名
+    // 該当する項目（kinds、選んだ項目の配列）は、desknet では項目ごとのチェック（選択肢「✓」1つ）なので、項目ごとに分けて送る
+    // 日数は desknet で自動計算するので送らない。fid：desknet の申請書ID
+    desknet: (() => {
+      const fields = {
+        date: '提出日', from: '開始日', to: '終了日', tFrom: '開始時刻', tTo: '終了時刻', koban: '工番', dest: '行先・連絡先',
+        reason: '用件・理由', empCode: '社員コード', dept: '所属', name: '氏名',
+      };
+      const convert = {};
+      ['休み', '直行', '直帰', '外出', '休暇（年次）', '休暇（特別）', '休暇（振替）', '遅刻', '早退', '出張', '徹夜'].forEach((o) => {
+        fields['kinds#' + o] = o; // Y-Format に無いキー。convert で kinds から作る
+        convert['kinds#' + o] = (v, vals) => (Array.isArray(vals.kinds) && vals.kinds.includes(o) ? '✓' : '');
+      });
+      return { form: '総-01 届書（背景版・試作）', fid: 24, fields, convert };
+    })(),
     stamps: [
       { boxes: ['承認', '確認', '確認', '確認'] },
     ],
