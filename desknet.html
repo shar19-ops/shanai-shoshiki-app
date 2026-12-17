@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121703">
+<link rel="stylesheet" href="assets/app.css?v=2026121704">
 <style>
   /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
      公開リポジトリなので、desknet の URL・社内の人名は書かない */
@@ -32,11 +32,15 @@
   .urlbox input { flex: 1 1 420px; font-size: 11pt; padding: 6px 8px; border: 1px solid #b8c4dc; border-radius: 4px; }
   .urlbox button { font-size: 11pt; padding: 6px 14px; border-radius: 4px; border: 1px solid #b8c4dc; background: #e6ecf7; color: var(--accent); font-weight: 700; cursor: pointer; }
   #urlState { font-size: 10pt; color: #4a5a7a; }
+  .reg-done { background: #e3f4e6; border: 2px solid #3a9a4e; border-radius: 8px; padding: 12px 16px; margin: 0 0 14px; font-size: 12pt; line-height: 1.7; }
+  .reg-done.ng { background: #fdecea; border-color: #c0392b; }
+  .reg-done b { font-size: 13pt; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="doc">
+    <div id="regDone" class="reg-done" hidden></div>
     <h1>desknet's NEO へ送る（試作）</h1>
     <p class="lead">Y-Format で入力した内容を、desknet's NEO のワークフローの申請書に流し込みます。申請の「作成」はご自分で押します。</p>
 
@@ -94,10 +98,25 @@
       show(); alert('登録しました。');
     });
     document.getElementById('dnClear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) {} show(); });
+    // 社内で配る登録用の bat（desknet.html#register=<desknet の URL> を Edge で開く）から来たときは、自動で登録する（2026-12-17）
+    //   URL はリポジトリに書かない。# のあとはサーバーに送られない
+    const hm = location.hash.match(/^#register=(.+)$/);
+    if (hm) {
+      let raw = hm[1]; try { raw = decodeURIComponent(raw); } catch (e) { /* そのまま */ }
+      const m = raw.trim().match(/^(https:\/\/[^\s#?]*?\/dneo\/)/);
+      const box = document.getElementById('regDone');
+      let saved = false;
+      if (m) { try { localStorage.setItem(KEY, m[1]); saved = true; } catch (e) { /* 保存できない */ } }
+      box.hidden = false;
+      if (saved) box.innerHTML = '<b>desknet\'s NEO の URL を登録しました。</b><br>これで Y-Format の「desknet へ送る」を押すと、desknet の申請書が自動で開きます。<br>このページは閉じてかまいません。';
+      else { box.classList.add('ng'); box.innerHTML = '<b>登録できませんでした。</b><br>登録用のファイルの URL が正しくないか、このブラウザでは保存できません。総務・情報システムの担当にお知らせください。'; }
+      history.replaceState(null, '', location.pathname + location.search);
+      window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 300);
+    }
     show();
   })();
   // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
-  fetch('assets/desknet-fill.js?v=2026121703').then((r) => r.text()).then((code) => {
+  fetch('assets/desknet-fill.js?v=2026121704').then((r) => r.text()).then((code) => {
     const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
     const a = document.getElementById('bm');
     a.href = href; a.classList.remove('wait');

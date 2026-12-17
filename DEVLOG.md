@@ -2582,3 +2582,11 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - **不具合の修正**：2026-12-11（総-02 対応）で足した「表の外の金額・数値の欄のカンマを外す」処理が、`def.blocks` の `rows` を配列と決めてかかっていた。購-01 の明細（表部品）は `rows: 15`（行数）なので `forEach is not a function` で止まり、**購-01 の「desknet へ送る」は押しても何も起きなかった**（12-11 の公開から）。`Array.isArray(b.rows)` のときだけ見るようにした
 - 確認：ローカルで購-01（明細2行）→ ボタン → desknet の申請作成（購-01）が開く →「Y-Format から入力」で 6 か所（明細は2行・金額 1,500／6,000）入った。総-02 の金額 1,234,567 → 1234567 も今までどおり
 - 版番号 2026121703
+
+## 2026-12-17: desknet の URL を登録用ファイル（bat）で登録できるように
+
+- 本運用の desknet の URL を公開リポジトリに書かずに全員へ配る方法として、社内だけで配る bat で登録する（ユーザー了承）
+- `desknet.html`：`desknet.html#register=<desknet の URL>` で開くと、URL（`…/dneo/` まで）を自動で登録して、上に緑のお知らせ（失敗したら赤）。登録したらアドレスの `#register=…` は消す。`#` のあとはサーバーに送られない
+- bat はリポジトリ外（社内の配布用フォルダ）。中身は `start "" msedge "https://…/desknet.html#register=%DESKNET%"` で、`DESKNET=` に本運用の URL を書く
+- 確認：ローカルで正しい URL → 登録・緑のお知らせ、違う URL → 赤のお知らせ・登録は変わらない
+- 版番号 2026121704
