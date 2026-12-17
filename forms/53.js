@@ -84,5 +84,21 @@
         { type: 'spacer' },
       ] }];
     },
+    // desknet's NEO の申請書へ送る（試作 2026-12-17、背景版）。左が Y-Format のキー、右が desknet の部品名
+    // desknet の背景版は路線4本まで（A4 1枚）。路線5〜8 は送れないので skip でお知らせする
+    // fid：desknet の申請書ID（「申請の作成」をこの申請書を選んだ状態で開く）
+    desknet: (() => {
+      const fields = { date: '申請日', empCode: '社員CD', name: '氏名', koban: '工番', subject: '件名', note: '備考' };
+      const convert = {};
+      const COLS = { route1: '乗車駅', route2: '降車駅', via: '経由', months: '期間', amount: '金額', start: '開始日' };
+      for (let n = 1; n <= PER_FIRST; n++) {
+        Object.entries(COLS).forEach(([key, name]) => { fields[rk(n, key)] = name + n; });
+        convert[rk(n, 'months')] = (v) => (v ? `${v}カ月` : ''); // 1 → 1カ月
+        convert[rk(n, 'amount')] = (v) => v.replace(/[,，￥¥円\s]/g, '');
+      }
+      const skip = {};
+      for (let n = PER_FIRST + 1; n <= MAX; n++) skip[rk(n, 'route1')] = `路線${n}`;
+      return { form: '共-01 通勤用定期券購入申請書（背景版・試作）', fid: 21, fields, convert, skip };
+    })(),
   };
 })();

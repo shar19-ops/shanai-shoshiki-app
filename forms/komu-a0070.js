@@ -116,7 +116,7 @@
       [6, 7, 8, 9].forEach((n, i) => { fields[`fireHead${n}`] = `消防の追加項目名${i + 1}`; });
       const FN = ['自火報', '誘導灯', '非常コンセント', '変電', '発電', '追加1', '追加2', '追加3', '追加4'];
       FN.forEach((t, i) => { fields[`fire_plan${i + 1}`] = `消防計画届（${t}）`; fields[`fire_set${i + 1}`] = `消防設置届（${t}）`; });
-      return { form: '本-工務-A0070 施工管理月報（背景版・試作）', fields, convert };
+      return { form: '本-工務-A0070 施工管理月報（背景版・試作）', fid: 20, fields, convert }; // fid：desknet の申請書ID
     })(),
   };
 })();

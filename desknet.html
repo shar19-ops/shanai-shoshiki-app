@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026121501">
+<link rel="stylesheet" href="assets/app.css?v=2026121701">
 <style>
   /* Y-Format の入力内容を desknet's NEO の申請に流し込む使い方（試作 2026-12-11）。
      公開リポジトリなので、desknet の URL・社内の人名は書かない */
@@ -28,6 +28,10 @@
   .doc table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 10.5pt; }
   .doc th, .doc td { border: 1px solid #c9d0dc; padding: 6px 10px; text-align: left; vertical-align: top; }
   .doc th { background: #eef1f6; }
+  .urlbox { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  .urlbox input { flex: 1 1 420px; font-size: 11pt; padding: 6px 8px; border: 1px solid #b8c4dc; border-radius: 4px; }
+  .urlbox button { font-size: 11pt; padding: 6px 14px; border-radius: 4px; border: 1px solid #b8c4dc; background: #e6ecf7; color: var(--accent); font-weight: 700; cursor: pointer; }
+  #urlState { font-size: 10pt; color: #4a5a7a; }
 </style>
 </head>
 <body>
@@ -44,10 +48,21 @@
     <p><a id="bm" class="bm wait" href="#" title="お気に入りバーへドラッグしてください">Y-Format から入力</a></p>
     <p class="note">ドラッグできないときは、お気に入りを手で追加し、名前を「Y-Format から入力」、URL に <a href="#" id="copyBm">ここを押してコピーした文字</a> を貼り付けてください。</p>
 
+    <h2>最初に1回だけ：desknet の URL を登録する（自動で開く）</h2>
+    <p>登録しておくと、Y-Format の <span class="btn">desknet へ送る</span> を押したときに、desknet's NEO の「申請の作成」が<b>同じ申請書を選んだ状態で</b>自動で開きます。</p>
+    <ol>
+      <li>desknet's NEO にログインし、どの画面でもよいので、アドレスバーの URL をコピーします。</li>
+      <li>下の欄に貼り付けて <span class="btn">登録</span> を押します（このパソコンのこのブラウザだけに保存されます）。</li>
+    </ol>
+    <div class="urlbox"><input id="dnUrl" type="url" placeholder="desknet's NEO の画面の URL を貼り付け"><button type="button" id="dnSave">登録</button><button type="button" id="dnClear">消す</button></div>
+    <p id="urlState"></p>
+    <p class="note">ポップアップがブロックされて開かないときは、アドレスバーの右に出るマークから、このサイトのポップアップを「許可」にしてください。</p>
+
     <h2>使い方</h2>
     <ol>
       <li>Y-Format で帳票を入力し、画面上の <span class="btn">desknet へ送る</span> を押します（入力内容がコピーされます）。</li>
-      <li>desknet's NEO の「ワークフロー → 申請の作成」を開き、同じ名前の申請書を選びます。</li>
+      <li>URL を登録してあれば、desknet's NEO の「申請の作成」が同じ申請書を選んだ状態で開きます。<br>
+        登録していないときは、desknet's NEO の「ワークフロー → 申請の作成」を開き、同じ名前の申請書を選びます。</li>
       <li>お気に入りバーの <span class="btn">Y-Format から入力</span> を押します。<br>
         初めてのときは「クリップボードの読み取りを許可しますか」と聞かれるので <b>許可</b> を押します。許可しないときは、貼り付ける欄が出るので Ctrl＋V で貼り付けます。</li>
       <li>欄に入った内容を確かめ、表題を入れて <span class="btn">作成内容の確認</span> → <span class="btn">作成</span> を押します。</li>
@@ -60,13 +75,29 @@
       <tr><td>購-01 物品購入要求書</td><td>購-01 物品購入要求書</td></tr>
       <tr><td>総-02 業態調査依頼書</td><td>総-02 業態調査依頼書（背景版・試作）</td></tr>
       <tr><td>本-工務-A0070 施工管理月報</td><td>本-工務-A0070 施工管理月報（背景版・試作）</td></tr>
+      <tr><td>共-01 通勤用定期券購入申請書</td><td>共-01 通勤用定期券購入申請書（背景版・試作）<br><span class="note">路線は4本まで（5本目からは送れません）</span></td></tr>
     </table>
     <p class="note">試作中です。ほかの帳票は順に増やします。</p>
   </div>
 </div>
 <script>
+  // desknet の URL の登録（app.js の DESKNET_URL_KEY と同じキー）。URL はリポジトリに書かず、ブラウザに保存する
+  (() => {
+    const KEY = 'yformat.desknetUrl';
+    const inp = document.getElementById('dnUrl'), st = document.getElementById('urlState');
+    const show = () => { let v = ''; try { v = localStorage.getItem(KEY) || ''; } catch (e) {} st.textContent = v ? '登録済み：' + v : 'まだ登録していません。'; inp.value = v; };
+    document.getElementById('dnSave').addEventListener('click', () => {
+      const raw = inp.value.trim();
+      const m = raw.match(/^(https:\/\/[^\s#?]*?\/dneo\/)/);
+      if (!m) { alert('desknet\'s NEO の画面の URL を貼り付けてください（https:// で始まり、途中に /dneo/ がある URL）。'); return; }
+      try { localStorage.setItem(KEY, m[1]); } catch (e) { alert('このブラウザでは保存できませんでした。'); return; }
+      show(); alert('登録しました。');
+    });
+    document.getElementById('dnClear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) {} show(); });
+    show();
+  })();
   // assets/desknet-fill.js を読み込んで、ブックマーク（javascript: の URL）を作る
-  fetch('assets/desknet-fill.js?v=2026121501').then((r) => r.text()).then((code) => {
+  fetch('assets/desknet-fill.js?v=2026121701').then((r) => r.text()).then((code) => {
     const href = 'javascript:' + encodeURIComponent(code.replace(/^﻿/, ''));
     const a = document.getElementById('bm');
     a.href = href; a.classList.remove('wait');
