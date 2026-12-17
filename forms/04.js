@@ -34,12 +34,18 @@ FORM_DEFS['04'] = {
     },
     { type: 'free', label: '購入理由・用途', key: 'reason', lines: 4 },
   ],
-  // desknet's NEO の申請書「購-01 物品購入要求書」へ送る（試作 2026-12-11）。左が Y-Format のキー、右が desknet の部品名
-  desknet: {
-    form: '購-01 物品購入要求書', fid: 9, // fid：desknet の申請書ID（「申請の作成」をこの申請書を選んだ状態で開く）
-    fields: { date: '作成日', office: '事業所名', koban: '工番', subject: '件名', reason: '購入理由・用途' },
-    tables: { items: { name: '明細', cols: { name: '品名', size: 'サイズ', qty: '数量', price: '単価', note: '備考' } } },
-    // desknet の申請書に欄が無いもの（入っていれば、送れなかったことを知らせる）
-    skip: { shipZip: '郵便番号', shipTel: '電話', shipAddr: '送り先住所' },
-  },
+  // desknet's NEO の申請書へ送る（2026-12-11 試作。2026-12-17 送り先を背景版に切り替え）。左が Y-Format のキー、右が desknet の部品名
+  // 背景版の明細は表部品ではなく行ごとの欄（品名1〜15 など）。数量・単価はカンマを外して送る（金額・合計は desknet で自動計算）
+  // fid：desknet の申請書ID（「申請の作成」をこの申請書を選んだ状態で開く）
+  desknet: (() => {
+    const fields = { date: '作成日', office: '事業所名', koban: '工番', subject: '件名', shipZip: '郵便番号', shipTel: '電話', shipAddr: '送り先住所', reason: '購入理由・用途' };
+    const convert = {};
+    const num = (v) => v.replace(/[,，￥¥円\s]/g, '');
+    const COLS = { name: '品名', size: 'サイズ', qty: '数量', price: '単価', note: '備考' };
+    for (let n = 1; n <= 15; n++) {
+      Object.entries(COLS).forEach(([k, label]) => { fields[`items.${n}.${k}`] = label + n; });
+      convert[`items.${n}.qty`] = num; convert[`items.${n}.price`] = num;
+    }
+    return { form: '購-01 物品購入要求書（背景版・試作）', fid: 22, fields, convert };
+  })(),
 };
