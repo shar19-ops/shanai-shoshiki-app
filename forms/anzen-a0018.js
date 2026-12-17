@@ -15,6 +15,18 @@
     selfStamp: '申請者',
     meta: [{ label: '作成日', key: 'date', type: 'date' }],
     stamps: [{ boxes: ['総括安全|衛生管理者', '安全運転|管理者\n保管', '工事本部長|RE部長\n支店は支店長', '工事長', '申請者'] }],
+    // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名。fid：desknet の申請書ID
+    desknet: {
+      form: '本-安全-A0018 私有車使用許可願書（背景版・試作）', fid: 31,
+      fields: { date: '作成日', honbu: '部署（本部・支店名）', honbuKind: '本部・支店', bu: '部', ka: '課', name: '氏名', reason: '使用理由',
+        fromDate: '使用期間（自）日付', fromTime: '使用期間（自）時刻', toDate: '使用期間（至）日付', toTime: '使用期間（至）時刻', dest: '行先き',
+        kmDay: '予定走行距離（1日）', kmMonth: '予定走行距離（1ヶ月）', km: '予定走行距離（km）', carType: '使用車輌（車種）', carNo: '使用車輌（登録番号）' },
+      // 1日・1ヶ月：Y-Format は1つの選択（kmUnit）、desknet はチェックボックス2つ（選択肢は ✓）
+      convert: {
+        kmDay: (v, vals) => (vals.kmUnit === '1日' ? '✓' : ''),
+        kmMonth: (v, vals) => (vals.kmUnit === '1ヶ月' ? '✓' : ''),
+      },
+    },
     blocks: [
       { type: 'para', text: '総括安全衛生管理者　殿' },
       { type: 'para', text: '下記のとおり、私有車の使用許可を願い出ます。' },
