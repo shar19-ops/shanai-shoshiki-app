@@ -2607,3 +2607,12 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - 金額・数値の欄はカンマを外して送る（今までの仕組みのまま）
 - `desknet.html`：送れる帳票の表に工-04 を追加
 - 版番号 2026121706
+
+## 2026-12-17: 総-01 にも「desknet へ送る」（背景版）・流し込みが時刻の欄に対応
+
+- desknet に「総-01 届書（背景版・試作）」（トライアルの申請書ID 24）を作ったので、`forms/05.js` に `desknet` の対応を足した（提出日・開始日・終了日・開始時刻・終了時刻・工番・行先・連絡先・用件・理由・社員コード・所属・氏名）
+- 該当する項目（`kinds`、選んだ項目の配列）は、desknet では項目ごとのチェック（選択肢「✓」1つ）なので、`fields` に Y-Format に無いキー `kinds#休み` などを置き、`convert` で kinds から「✓」を作って送る
+- 日数は desknet で自動計算するので送らない
+- `assets/desknet-fill.js`：時刻の欄（部品の種類 time）に対応。desknet の時刻は「時」「分」の select と名前つきの hidden の input[type=time] でできているので、select を選んで change を送る
+- `desknet.html`：送れる帳票の表に総-01 を追加
+- 版番号 2026121707

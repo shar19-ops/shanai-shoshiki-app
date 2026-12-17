@@ -29,6 +29,17 @@
     if (hid) { hid.value = iso; fire(hid, ['input', 'change']); }
     hideCal();
   };
+  // 時刻（2026-12-17 総-01）：名前つきの hidden の input[type=time] と、「時」「分」の select（普通の select）でできている
+  const setTime = (box, v) => {
+    const m = String(v).match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return false;
+    const [hs, ms] = box.querySelectorAll('select');
+    const pick = (sel, n) => { if (!sel) return false; const o = [...sel.options].find((x) => x.value !== '' && Number(x.value) === n); if (!o) return false; sel.value = o.value; fire(sel, ['input', 'change']); return true; };
+    const okH = pick(hs, Number(m[1])), okM = pick(ms, Number(m[2]));
+    const hid = box.querySelector('input[type=time]');
+    if (hid && !hid.value) { hid.value = m[1].padStart(2, '0') + ':' + m[2]; fire(hid, ['input', 'change']); }
+    return okH && okM;
+  };
   const setSelect = async (box, v) => {
     const a = box.querySelector('a.neo-select-menu');
     if (!a) return false;
@@ -53,6 +64,7 @@
   const partOf = (name) => parts.find((p) => { const l = p.querySelector(':scope > label'); return l && l.textContent.trim() === name; });
   const fillBox = async (box, kind, v) => {
     if (kind === 'date') { setDate(box, v); return true; }
+    if (kind === 'time') return setTime(box, v);
     if (kind === 'select') return setSelect(box, v);
     if (kind === 'radio' || kind === 'checkbox') return setChoice(box, v);
     const el = box.querySelector('textarea, input[type=text], input[type=number], input:not([type])');
