@@ -125,6 +125,41 @@
       { id: '56', code: '工-14', title: '工事経費計算書', fill: { office: 'jigyosho', koban: 'koban', subject: 'nameKanji' }, labels: { office: '事業所', koban: '工番', subject: '件名' } },
     ],
     setup: (ctx) => { bindKana(ctx); bindChiku(ctx); YMaster.bind(ctx, MASTER_FIELDS, MASTER_NOTE); },
+    // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名
+    // 自動計算の欄（13. 推定実行金額・粗利率・14. 消費税相当額・手形・38. の合計）は desknet で計算するので送らない
+    // fid：desknet の申請書ID（「申請の作成」をこの申請書を選んだ状態で開く）
+    desknet: (() => {
+      const fields = {
+        date: '発行日', kubun: '注文区分', jigyosho: '施工事業所', koban: '工事番号', mitsuNo: '見積番号',
+        keijoYm: '01. 受注計上年月', keiyakuCd: '02. 契約先コード', keiyakuName: '02. 契約先名称',
+        nameKanji: '03. 物件略称(漢字)', nameKana: '04. 物件略称(ｶﾀｶﾅ)', kFrom: '05. 工期（開始）', kTo: '05. 工期（終了）',
+        chiku: '06. 施工地区', place: '07. 工事場所(漢字)', suitei: '08. 推定・確定識別', chumon: '09. 注文書類識別',
+        keiyakuGaku: '10. 契約金額', kettei: '11. 決定実行金額', saishu: '12. 最終見積金額', taxRate: '14. 消費税率',
+        seshuCd: '15. 施主コード', seshuName: '15. 施主名称', sekkeiCd: '16. 設計事務所コード', sekkeiName: '16. 設計事務所名称',
+        kenchikuCd: '17. 建築会社コード', kenchikuName: '17. 建築会社名称',
+        juchuS: '18. 受注識別', nohin: '19. 納品識別', kanmin: '20. 官庁・民間', motouke: '21. 元請・下請', choku: '22. 施主直接契約',
+        jv: '23. JV工事識別', keikakugai: '24. 計画外識別', shanaiJv: '25. 社内JV識別', hoshiki: '26. 施工方式識別',
+        saiban: '27. 工番採番識別', setsubi: '28. 設備工事識別', youto: '29. 建物用途', youtoEtc: '29. 建物用途（その他）',
+        ko: '住戸戸数', shitsu: '室数', byosho: '病床数',
+        eigyoCd: '30. 営業担当者コード', eigyoName: '30. 営業担当者氏名', juchuBu: '31. 受注担当部署',
+        kojiCd: '32. 工事担当者コード', kojiName: '32. 工事担当者氏名', sekoBu: '33. 施工担当部署', shiharai: '34. 支払条件',
+        dekidaka: '出来高締', seikyu: '請求締', shiharaiBi: '支払日', maetoki: '前渡金', chukan: '中間払', shunko: '竣工後',
+        genkin: '現金', site: 'サイト', keiyakuHoshiki: '35. 契約方式識別', yosan: '36. 予算変更', tokki: '37. 特記事項',
+      };
+      COLS.forEach(([l, k]) => {
+        const name = l.split('\n')[0]; // 材料費（F50）→ 材料費
+        fields['z' + k] = '38. 積算・' + name;
+        fields['j' + k] = '38. 実行・' + name;
+      });
+      const convert = {
+        // 施工事業所：Y-Format は 100 などのコード、desknet のプルダウンは「100 本店」
+        jigyosho: (v) => (LISTS.officeCodes.find((o) => o[0] === v) || [v, v])[1],
+        // 年月 2026-12 → 2026年12月
+        keijoYm: (v) => (/^\d{4}-\d{2}$/.test(v) ? `${v.slice(0, 4)}年${Number(v.slice(5))}月` : v),
+        taxRate: (v) => v.replace(/[,，%％\s]/g, ''),
+      };
+      return { form: '工-04 受注報告登録メモ（背景版・試作）', fid: 23, fields, convert };
+    })(),
     blocks: [
       { type: 'grid', dense: true, lalign: 'left', lw: 4, rows: [
         [{ label: '注文区分', key: 'kubun', type: 'select', options: ['1：新規', '2：増額', '3：減額', '4：赤伝/黒伝', '5：工事取消'], span: 12, req: true },
