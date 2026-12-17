@@ -2616,3 +2616,9 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `assets/desknet-fill.js`：時刻の欄（部品の種類 time）に対応。desknet の時刻は「時」「分」の select と名前つきの hidden の input[type=time] でできているので、select を選んで change を送る
 - `desknet.html`：送れる帳票の表に総-01 を追加
 - 版番号 2026121707
+
+## 2026-12-17: 工-09 にも「desknet へ送る」（背景版）
+
+- desknet に「工-09 Y-ORDER新規現場登録申請書（背景版・試作）」（トライアルの申請書ID 25）を作ったので、`forms/55.js` に `desknet` の対応を足した（申請日・工番・件名・工期（開始）・工期（終了）・現場住所・事務所住所・担当者・連絡先・メールアドレス・備考の 11 欄。欄名はそのまま対応し、値の変換は無し）
+- `desknet.html`：送れる帳票の表に工-09 を追加
+- 版番号 2026121708
