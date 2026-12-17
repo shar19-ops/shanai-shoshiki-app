@@ -2629,3 +2629,7 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `desknet.html`：送れる帳票の表に経-01 を追加
 - 版番号 2026121709
 
+## 2026-12-17: 一覧の注意書きに「desknet へ送る」はお試しと記載
+
+- `index.html`：一覧の上の注意書きに、「desknet へ送る」ボタンはお試し版（試作）で、正式な回送はこれまでどおり印刷した紙で行う旨と使い方ページへのリンクを追加（ユーザー指定）
+
