@@ -64,12 +64,36 @@
     { key: 'sumH', type: 'calc', calc: sumBoth('hachu') },
   ]];
 
+  // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版。desknet の背景は縦の版）。左が Y-Format のキー、右が desknet の部品名
+  // 自動計算の欄（代表区分・電気工事・消費税・注文金額・内訳 手形・合計）は desknet で計算するので送らない
+  // 内訳明細は desknet では 1〜14 行目の欄（区分1・区分名1・実行額1・発注額1 …）。横の版は a の7行が 1〜7、b の7行が 8〜14
+  const desknetOf = (portrait) => {
+    const fields = {
+      date: '発行日', orderNo: '注文番号', officeCd: '事業所', koban: '工番', subject: '件名', vendorCd: '発注先CD', vendor: '発注先名',
+      kFrom: '見積書工期（開始）', kTo: '見積書工期（終了）', invoice: 'インボイス登録番号', rosai: '労災保険', hoshiki: '発注方式',
+      yuwa: '雄和会費', site: 'サイト', taxRate: '消費税率', cash: '内訳（現金）', fukuri: '法定福利費',
+    };
+    const money = (v) => String(v).replace(/[,，￥¥円\s]/g, ''); // 表の金額はカンマを外して送る
+    const convert = {
+      // 事業所：Y-Format は 100 などのコード、desknet のプルダウンは「100 本店」
+      officeCd: (v) => (LISTS.officeCodes.find((o) => o[0] === v) || [v, v])[1],
+    };
+    for (let r = 1; r <= ROWS * 2; r++) {
+      const pre = portrait || r <= ROWS ? `a.${r}.` : `b.${r - ROWS}.`;
+      fields[pre + 'kubun'] = '区分' + r; fields[pre + 'name'] = '区分名' + r;
+      fields[pre + 'jikko'] = '実行額' + r; fields[pre + 'hachu'] = '発注額' + r;
+      convert[pre + 'jikko'] = money; convert[pre + 'hachu'] = money;
+    }
+    return { form: '工-11 工料発注承認メモ（背景版・試作）', fid: 29, fields, convert };
+  };
+
   const make = (id, portrait) => {
   FORM_DEFS[id] = {
     code: '工-11', hokan: '非管理', title: '工料発注承認メモ', orientation: portrait ? 'portrait' : 'landscape',
     tbNote: portrait ? '' : '【旧版】', // 画面の上部だけに出す（印刷には出ない）。2026-11-17 縦を正規版、横を旧版に（ユーザー指定）
     selfStamp: '発行者', // 本人欄（デート印を押す欄）
     setup: bindKubun,
+    desknet: desknetOf(portrait), // desknet へ送る（2026-12-17 試作、背景版の申請書 fid 29）
     meta: [
       { label: '発行日', key: 'date', type: 'date' },
       { label: '注文番号 ※2', key: 'orderNo', w: 40, right: true }, // 発行日と同じ行で押印欄側に寄せる
