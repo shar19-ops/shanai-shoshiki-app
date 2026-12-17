@@ -7,6 +7,16 @@ FORM_DEFS['26'] = {
   stamps: [
     { boxes: ['本店長', '承認\n工事本部長\nRE部長\n支店長', '確認', '発行'] },
   ],
+  // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名。fid：desknet の申請書ID
+  desknet: {
+    form: '工-12 工期・施工部署・工事担当者変更届（背景版・試作）', fid: 30,
+    fields: { date: '作成日', office: '事業所', koban: '工番', subject: '件名', client: '得意先', amount: '契約金額',
+      kBefFrom: '工期（変更前・開始）', kBefTo: '工期（変更前・終了）', kAftFrom: '工期（変更後・開始）', kAftTo: '工期（変更後・終了）',
+      tBefCd: '工事担当者（変更前）コード', tBefName: '工事担当者（変更前）氏名', tAftCd: '工事担当者（変更後）コード', tAftName: '工事担当者（変更後）氏名',
+      bBef: '部署（変更前）', bAft: '部署（変更後）', reason: '変更理由' },
+    // 事業所：Y-Format は 100 などのコード、desknet のプルダウンは「100 本店」
+    convert: { office: (v) => (LISTS.officeCodes.find((o) => o[0] === v) || [v, v])[1] },
+  },
   blocks: [
     { type: 'grid', rows: [
       [{ label: '事業所', key: 'office', type: 'select', options: LISTS.officeCodes, span: 10 }, { span: 14 }],
