@@ -7,6 +7,17 @@ FORM_DEFS['28'] = {
   stamps: [
     { boxes: ['承認', '確認', '確認', '確認', '発行'] },
   ],
+  // desknet's NEO の申請書へ送る（2026-12-17 試作、背景版）。左が Y-Format のキー、右が desknet の部品名。fid：desknet の申請書ID
+  // 「有無の選択」は2か所あるので、desknet では頭に「12. 業態調査」「14. 建設業許可」を付けた名前
+  desknet: {
+    form: '経-02 業者コード登録票（背景版・試作）', fid: 27,
+    fields: { date: '作成日', kubun: '登録の区分', shubetsu: '業者の種別', mokuteki: '登録の目的', code: '業者コード',
+      kana: '1. 呼出名称（半角ｶﾅ）', abbr: '2. 業者名称（略称）', name1: '3. 正式名称（漢字）1', name2: '3. 正式名称（漢字）2',
+      zip: '4. 郵便番号', addr: '5. 住所', tel: '6. TEL番号', bank: '7. 振込銀行名', bankCd: '銀行コード', branch: '上記支店名', branchCd: '支店コード',
+      yokin: '8. 預金種別', koza: '9. 口座番号', meigi1: '10. 口座名義（半角ｶﾅ）1', meigi2: '10. 口座名義（半角ｶﾅ）2', tegata: '11. 手形名義（漢字）',
+      chosa: '12. 業態調査 有無の選択', shoryaku: '省略理由識別', yoteiGaku: '発注予定額', riyu: '省略理由', invoice: '13. インボイス登録番号',
+      kyoka: '14. 建設業許可 有無の選択', toroku1: '①登録電気工事業者登録証', toroku2: '②登録電気工事業者届出済証' },
+  },
   blocks: [
     { type: 'grid', lalign: 'left', lw: 6, rows: [
       [{ label: '登録の区分', key: 'kubun', type: 'select', options: ['1：追加', '2：変更', '3：削除', '4：少額発注業者の再発注 ※5'], span: 12 }, { label: '業者の種別', key: 'shubetsu', type: 'select', options: ['1：経費', '2：工料', '3：外注品', '4：一般資材'], span: 12, lw: 4 }],
