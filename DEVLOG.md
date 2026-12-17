@@ -2654,6 +2654,13 @@ GitHubリポジトリ: https://github.com/shar19-ops/shanai-shoshiki-app （publ
 - `desknet.html`：送れる帳票の表に工-12 を追加
 - 版番号 2026121712
 
+## 2026-12-17: 本-安全-A0018 にも「desknet へ送る」（背景版）
+
+- desknet に「本-安全-A0018 私有車使用許可願書（背景版・試作）」（トライアルの申請書ID 31）を作ったので、`forms/anzen-a0018.js` に `desknet` の対応を足した（作成日〜登録番号の 17 欄）
+- 予定走行距離の「1日／1ヶ月」：Y-Format は1つの選択（`kmUnit`）、desknet はチェックボックス2つ（選択肢は ✓）なので、`kmDay`・`kmMonth` という対応だけのキーを置き、`convert` で `kmUnit` を見て ✓ を送る
+- `desknet.html`：送れる帳票の表に A0018 を追加
+- 版番号：`form.html` の `VER` が 2026121712 のままで `?v=`（2026121717）とずれていたので、全部 2026121718 にそろえた
+
 ## 2026-12-17: iPad で .yfmt が開けない件：Edge で開く（PR #314・#315・#316）
 
 - ユーザーの質問：Y-Format の拡張子（.yfmt）は iPad で開けないか → iPad の Safari で「ファイルを開く」から OneDrive の .yfmt を選ぶと「Y-Formatで保存したファイルとして読み込めませんでした。」
