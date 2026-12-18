@@ -26,7 +26,8 @@ FORM_DEFS['39'] = {
       [{ key: 'irai', type: 'radio', options: ['新規', '修正'], span: 6 }, { key: 'zumen', type: 'checks', options: ['総合図', '施工図', '竣工図'], span: 10 },
         { key: 'cad', type: 'select', options: ['T-fas', 'Rebro', 'CADEWA', 'その他'], align: 'center', span: 4 }, { key: 'maisu', type: 'number', unit: '枚', span: 4 }],
     ] },
-    { type: 'free', label: '工事部依頼内容　［使用データ、作成方法、要望事項］', key: 'naiyo', lines: 12, grow: true },
-    { type: 'free', label: '打合せ欄', key: 'uchiawase', lines: 9 },
+    // fitBox：長文で欄に入りきらないときは文字を自動で小さくする（2026-12-18 ユーザー指定）
+    { type: 'free', label: '工事部依頼内容　［使用データ、作成方法、要望事項］', key: 'naiyo', lines: 12, grow: true, fitBox: true },
+    { type: 'free', label: '打合せ欄', key: 'uchiawase', lines: 9, fitBox: true },
   ],
 };
