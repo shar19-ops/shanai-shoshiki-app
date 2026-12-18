@@ -5,6 +5,18 @@ FORM_DEFS['39'] = {
   selfStamp: '依頼者', // 本人欄（デート印を押す欄）
   // 保存は .json のまま（ほかの帳票は .yfmt。CAD部の作図予定表アプリが .json を取り込むため。2026-12-08）
   fileExt: 'json',
+  // 保存のファイル名（PDFで保存するときの名前にも）：「作図依頼書_共用 or 専有部_現場名(件名)_発行日(yymmdd)」（2026-12-18 ユーザー指定）
+  //   区分は表示名（住戸 → 専有部）。両方なら「共用・専有部」。空の項目は飛ばす。発行日が空なら今日の日付
+  //   作図予定表アプリは名前に関係なく .json を取り込むので、名前を変えても取り込める
+  fileBase: (v) => {
+    const kb = Array.isArray(v.kubun) ? v.kubun : (v.kubun ? [v.kubun] : []);
+    const kubun = ['共用', '住戸'].filter((o) => kb.includes(o)).map((o) => (o === '住戸' ? '専有部' : o)).join('・');
+    const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.date || '');
+    const now = new Date();
+    const p2 = (x) => String(x).padStart(2, '0');
+    const ymd = d ? d[1].slice(2) + d[2] + d[3] : p2(now.getFullYear() % 100) + p2(now.getMonth() + 1) + p2(now.getDate());
+    return ['作図依頼書', kubun, v.subject, ymd].map((s) => String(s || '').trim()).filter(Boolean).join('_');
+  },
   meta: [
     // 区分の表示は 住戸 → 専有部（2026-12-16 ユーザー指定）。値は '住戸' のまま（作図予定表アプリが '住戸' で取り込むため・保存済みの JSON もそのまま開ける）
     { label: '区分', key: 'kubun', type: 'checks', options: ['共用', '住戸'], labels: ['共用', '専有部'], w: 34 },
