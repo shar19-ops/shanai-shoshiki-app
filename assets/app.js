@@ -1491,7 +1491,8 @@
     image: (b) => h('div', { class: 'free', style: b.grow ? 'flex:1' : `height:${b.h || 80}mm` },
       b.label ? h('div', { class: 'free-label' }, b.label) : null, imageField({ key: b.key })),
     para: (b) => h('p', { class: 'para', style: b.style || '' }, b.text),
-    notes: (b) => h('ul', { class: 'notes' }, b.items.map((t) => h('li', null, t))),
+    // cls：見た目を足す（'no-print screen-note'：画面だけの注意書き。工-02 の内訳。2026-12-21）
+    notes: (b) => h('ul', { class: 'notes' + (b.cls ? ' ' + b.cls : '') }, b.items.map((t) => h('li', null, t))),
     addressee: (b) => h('div', { class: 'addressee', style: b.style || '' }, b.lines.map((l) => h('div', null, l))),
     spacer: () => h('div', { class: 'spacer' }),
     stamps: (b) => h('div', { class: 'inline-stamps', style: b.align === 'right' ? 'justify-content:flex-end' : b.align === 'center' ? 'justify-content:center' : '' }, // center：表紙の押印欄（本-設計-A0019）

@@ -1383,3 +1383,5 @@ table.grid.h14-head td.h14-note { border: none; font-size: 8pt; color: #667; tex
 table td.fnote { font-size: 7pt; text-align: left; white-space: nowrap; overflow: hidden; padding-left: 1.5mm; color: #333; }
 /* 見出しの欄に置く小さな注意書き（工-02 日報の内訳の合計の行。2026-12-21） */
 .grid td.lbl.gnote { font-size: 7pt; font-weight: normal; color: #333; }
+/* 画面だけの注意書き（印刷には出さない。no-print と一緒に使う。工-02 の内訳。2026-12-21） */
+.notes.screen-note { background: #fff7d6; border: 1px solid #e6cf6a; border-radius: 4px; padding: 4px 10px 4px 22px; margin: 2mm 0; color: #4a3b00; }
