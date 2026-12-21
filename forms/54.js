@@ -40,6 +40,12 @@
     for (let r = 1; r <= DAYS * PER; r++) if (String(v[`d.${r}.koban`] || '').trim() === kb) s += n(`d.${r}.cost`);
     return s;
   };
+  // 工番なしの行の経費の合計（日ごとの表で工番が空で経費のある行）。なければ null（2026-12-21）
+  const sumNone = (n, v) => {
+    let s = 0, any = false;
+    for (let r = 1; r <= DAYS * PER; r++) if (!String(v[`d.${r}.koban`] || '').trim() && String(v[`d.${r}.cost`] || '').trim()) { s += n(`d.${r}.cost`); any = true; }
+    return any ? s : null;
+  };
   // 日ごとの表に出てくる工番（重複なし、出てくる順）。内訳の工番の自動入力に使う（2026-12-21）
   const kobans = (v) => {
     const out = [];
@@ -65,10 +71,12 @@
       const sei = String(v.name || '').trim().split(/[\s　]+/)[0] || (v._selfStamp && v._selfStamp.sei) || '';
       return ['日報', period(v), sei].filter(Boolean).join('_');
     },
-    // 表題の下：開始日（各月の1日・11日・21日から選ぶ）を大きめに、その下に期間
+    // 表題の下：開始日（各月の1日・11日・21日から選ぶ）を大きめに、その右に期間の終わりの日
     meta: [
-      { label: '', key: 'start', type: 'select', options: starts, placeholder: '　　　　年　　月　　日', cls: 'big noline', w: 50 },
-      { label: '期間', key: 'period', type: 'calc', align: 'left', calc: (n, v) => period(v), cls: 'newline', w: 60 },
+      { label: '', key: 'start', type: 'select', options: starts, placeholder: '　　　　年　　月　　日', cls: 'big noline fixw', w: 44 },
+      // 期間は開始日と同じ行に「〜 10月31日」（終わりの日だけ）。「2026年 10月 21日 〜 10月31日」と読める（内訳に工番なしの行を足して A4 1枚に収めるため。2026-12-21 ユーザー了承）
+      //   保存のファイル名の期間（fileBase）はこれまでどおり period(v)
+      { label: '', key: 'period', type: 'calc', align: 'left', calc: (n, v) => { const s = period(v); return s ? s.replace(/^.*〜/, '〜') : ''; }, cls: 'big noline near fixw', w: 32 },
     ],
     stamps: [{ boxes: ['承認', '確認', '確認', '発行者'] }],
     // 2026-12-07 ユーザー指定：営-01 と同じ仕組み。ツールバーの「件名の登録」で 件名（略称）・経費・費用明細 を登録し、
@@ -104,9 +112,9 @@
       },
       // 経費の内訳（件名ごと3件＋合計。2026-12-21 ユーザー指定）
       //   工番は日ごとの表に出てくる順に自動で入る（手で入れ直せる）。工番ごとに表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名も手で直せる）
-      //   その他を記入すると、交通費＝計−その他。合計の行：計は表全体の経費の計、その他は3件のその他の合計、交通費＝計−その他
+      //   その他を記入すると、交通費＝計−その他。3件の下に工番なしの行。合計の行：計は表全体の経費の計、その他は3件＋工番なしのその他の合計、交通費＝計−その他
       { type: 'grid', dense: true, rowH: 4.9, rows: [
-        [{ label: '内訳', span: 2, rs: 5 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
+        [{ label: '内訳', span: 2, rs: 6 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
         ...[1, 2, 3].map((i) => [
           // 工番は表に出てくる順に自動（2026-12-21 ユーザー指定）。手で入れ直せる（消すと自動に戻る）
           { key: `uk${i}`, type: 'calc', editable: true, editText: true, align: 'center', fit: true, span: 3, calc: (n, v) => kobans(v)[i - 1] || '' },
@@ -117,9 +125,12 @@
           { key: `ug${i}`, type: 'calc', span: 3, calc: (n, v) => sumOf(i, n, v) },
           { key: `ub${i}`, fit: true, span: 5 },
         ]),
-        // 合計（前の「内訳」の 交通費・その他 と同じ項目名）
-        [{ label: '合　計', span: 8 }, { key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - (n('uo1') + n('uo2') + n('uo3')), span: 3 },
-          { key: 'other', type: 'calc', calc: (n) => n('uo1') + n('uo2') + n('uo3'), span: 3 }, { key: 'utotal', type: 'calc', calc: (n) => n('d.sum.cost'), span: 3 }, { label: '交通費＝計−その他', span: 5, cls: 'gnote' }],
+        // 工番なし：日ごとの表で工番を書かなかった行の経費の合計（2026-12-21 ユーザー指定）。経費がなければ空
+        [{ label: '（工番なし）', span: 8 }, { key: 'ut0', type: 'calc', span: 3, calc: (n, v) => { const s = sumNone(n, v); return s == null ? null : s - n('uo0'); } },
+          { key: 'uo0', type: 'money', span: 3 }, { key: 'ug0', type: 'calc', span: 3, calc: (n, v) => sumNone(n, v) }, { key: 'ub0', fit: true, span: 5 }],
+        // 合計（前の「内訳」の 交通費・その他 と同じ項目名）。その他は工番なしの行も足す
+        [{ label: '合　計', span: 8 }, { key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - (n('uo1') + n('uo2') + n('uo3') + n('uo0')), span: 3 },
+          { key: 'other', type: 'calc', calc: (n) => n('uo1') + n('uo2') + n('uo3') + n('uo0'), span: 3 }, { key: 'utotal', type: 'calc', calc: (n) => n('d.sum.cost'), span: 3 }, { label: '交通費＝計−その他', span: 5, cls: 'gnote' }],
       ] },
     ],
   };
