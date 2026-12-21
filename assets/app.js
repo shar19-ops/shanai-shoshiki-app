@@ -352,7 +352,8 @@
         el.addEventListener('blur', () => {
           if (!values[manKey]) { recalc(); return; } // 空にした → 自動計算に戻す
           const n = toNum(el.value);
-          if (!isNaN(n)) { el.value = fmtNum(n, f.dec ?? 0); setVal(key, el.value); }
+          // editText：文字の欄（工番など）は数字だけでもカンマを付けない（工-02 の内訳の工番。2026-12-21）
+          if (!isNaN(n) && !f.editText) { el.value = fmtNum(n, f.dec ?? 0); setVal(key, el.value); }
         });
       }
       calcs.push(() => {

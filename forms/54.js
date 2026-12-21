@@ -40,6 +40,12 @@
     for (let r = 1; r <= DAYS * PER; r++) if (String(v[`d.${r}.koban`] || '').trim() === kb) s += n(`d.${r}.cost`);
     return s;
   };
+  // 日ごとの表に出てくる工番（重複なし、出てくる順）。内訳の工番の自動入力に使う（2026-12-21）
+  const kobans = (v) => {
+    const out = [];
+    for (let r = 1; r <= DAYS * PER; r++) { const k = String(v[`d.${r}.koban`] || '').trim(); if (k && !out.includes(k)) out.push(k); }
+    return out;
+  };
   const deptCdOf = (name) => (DEPTS.find(([, n]) => n === name) || [])[0] || '';
   // 期間：2026年10月21日 〜 10月31日
   const period = (v) => {
@@ -94,15 +100,16 @@
           { label: '費用明細', key: 'detail', w: 24, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく（2026-11-13）
         ],
         // 注意書きは「計」の行の左の空き欄に（件名ごとの内訳を足して A4 1枚に収めるため。2026-12-21）
-        foot: [[{ label: '※ 日付・曜日は開始日から自動。内訳は工番ごとに集計', span: 4, lbl: false, cls: 'fnote' }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
+        foot: [[{ label: '※ 日付・曜日は開始日から自動。内訳は工番ごとに自動で集計', span: 4, lbl: false, cls: 'fnote' }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
       },
       // 経費の内訳（件名ごと3件＋合計。2026-12-21 ユーザー指定）
-      //   工番を入れると、日ごとの表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名は手で直せる）
+      //   工番は日ごとの表に出てくる順に自動で入る（手で入れ直せる）。工番ごとに表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名も手で直せる）
       //   その他を記入すると、交通費＝計−その他。合計の行：計は表全体の経費の計、その他は3件のその他の合計、交通費＝計−その他
       { type: 'grid', dense: true, rowH: 4.9, rows: [
         [{ label: '内訳', span: 2, rs: 5 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
         ...[1, 2, 3].map((i) => [
-          { key: `uk${i}`, maxlength: 12, align: 'center', span: 3 },
+          // 工番は表に出てくる順に自動（2026-12-21 ユーザー指定）。手で入れ直せる（消すと自動に戻る）
+          { key: `uk${i}`, type: 'calc', editable: true, editText: true, align: 'center', fit: true, span: 3, calc: (n, v) => kobans(v)[i - 1] || '' },
           { key: `us${i}`, type: 'calc', align: 'left', editable: true, fit: true, span: 5,
             calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; for (let r = 1; r <= DAYS * PER; r++) { if (String(v[`d.${r}.koban`] || '').trim() === kb && String(v[`d.${r}.subject`] || '').trim()) return String(v[`d.${r}.subject`]).trim(); } return ''; } },
           { key: `ut${i}`, type: 'calc', span: 3, calc: (n, v) => { const s = sumOf(i, n, v); return s == null ? null : s - n(`uo${i}`); } },
