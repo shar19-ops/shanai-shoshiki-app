@@ -87,7 +87,8 @@ body {
 .f-head-left .head-blocks { margin-top: auto; padding-top: 3mm; align-self: stretch; }
 /* 押印欄の下に meta（under: true）を置くとき（総-05。2026-12-21） */
 .f-head-right { display: flex; flex-direction: column; align-items: stretch; gap: 2.5mm; }
-.f-meta.under { flex-direction: column; align-items: flex-start; gap: 1.5mm; }
+/* 右端を押印欄の右端にそろえる（見出しの位置は左でそろえたまま。2026-12-21 ユーザー指定） */
+.f-meta.under { flex-direction: column; align-items: flex-start; align-self: flex-end; gap: 1.5mm; }
 .f-meta.under .m-item { gap: 2mm; }
 .f-code { font-size: 8pt; color: #555; letter-spacing: .05em; }
 .f-code .f-iso { margin-left: 5mm; letter-spacing: 0; } /* ISOの要求事項（番号の後ろに間を空けて） */
