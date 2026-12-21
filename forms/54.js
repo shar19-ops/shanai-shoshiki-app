@@ -32,18 +32,34 @@
     ['125', 'RE部'], ['130', 'CAD部'], ['140', '営業本部'], ['150', '工事管理部　直営'], ['155', '工事管理部'], ['160', '設計見積部'],
     ['161', '設計部'], ['162', '見積部'], ['170', '安全品質保証部'], ['180', '購買部'], ['200', '横浜支店'], ['300', '東関東支店'],
     ['400', '北関東支店'], ['500', '大阪支店'], ['600', '仙台支店'], ['700', '名古屋支店'], ['800', '福岡支店']];
-  // 内訳（件名ごと）の i 行目の計：表の同じ工番の行の経費の合計。工番が空なら null（2026-12-21）
+  // 集計に使う行の工番：工番が空の行は、件名が同じ行（工番のある行）の工番とみなす（2026-12-21 ユーザー指定。表には書き足さない）
+  const kobanOf = (v) => {
+    const bySubj = {};
+    for (let r = 1; r <= DAYS * PER; r++) {
+      const k = String(v[`d.${r}.koban`] || '').trim(), s = String(v[`d.${r}.subject`] || '').trim();
+      if (k && s && !(s in bySubj)) bySubj[s] = k;
+    }
+    const out = [];
+    for (let r = 1; r <= DAYS * PER; r++) {
+      const k = String(v[`d.${r}.koban`] || '').trim(), s = String(v[`d.${r}.subject`] || '').trim();
+      out[r] = k || (s && bySubj[s]) || '';
+    }
+    return out;
+  };
+  // 内訳（件名ごと）の i 行目の計：表の同じ工番の行（件名で工番が分かる行も）の経費の合計。工番が空なら null（2026-12-21）
   const sumOf = (i, n, v) => {
     const kb = String(v[`uk${i}`] || '').trim();
     if (!kb) return null;
     let s = 0;
-    for (let r = 1; r <= DAYS * PER; r++) if (String(v[`d.${r}.koban`] || '').trim() === kb) s += n(`d.${r}.cost`);
+    const ko = kobanOf(v);
+    for (let r = 1; r <= DAYS * PER; r++) if (ko[r] === kb) s += n(`d.${r}.cost`);
     return s;
   };
-  // 工番なしの行の経費の合計（日ごとの表で工番が空で経費のある行）。なければ null（2026-12-21）
+  // 工番なしの行の経費の合計（日ごとの表で工番が空・件名からも工番が分からない、経費のある行）。なければ null（2026-12-21）
   const sumNone = (n, v) => {
     let s = 0, any = false;
-    for (let r = 1; r <= DAYS * PER; r++) if (!String(v[`d.${r}.koban`] || '').trim() && String(v[`d.${r}.cost`] || '').trim()) { s += n(`d.${r}.cost`); any = true; }
+    const ko = kobanOf(v);
+    for (let r = 1; r <= DAYS * PER; r++) if (!ko[r] && String(v[`d.${r}.cost`] || '').trim()) { s += n(`d.${r}.cost`); any = true; }
     return any ? s : null;
   };
   // 日ごとの表に出てくる工番（重複なし、出てくる順）。内訳の工番の自動入力に使う（2026-12-21）
