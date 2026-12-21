@@ -10,7 +10,9 @@
   const A = [['C01', '配分電盤', 310], ['C02', '各戸盤', 320], ['C03', '高圧開閉器', 325], ['C04', '既製盤', 326],
     ['I02', 'トップランナー変圧器', 338, '2014新基準'], ['D07', 'LED照明', 366],
     ['J00', '自動火災報知器', 370], ['N00', '車路管制', 410], ['P00', '放送', 420], ['P01', 'インターホン', 430], ['P07', 'ITV', 490],
-    ['P12', '電気錠', 514], ['Q00', 'テレビ共同聴視', 520], ['R01', 'LAN', 531], ['R03', '電話整端費', 533], ['X01', '避雷針（外）', 580],
+    // 電気錠の区分 P12 → P13（2026-12-21 ユーザー指定。前の下書き・ファイルは migrateP13 で置き換え）
+    ['P13', '電気錠', 514],
+    ['Q00', 'テレビ共同聴視', 520], ['R01', 'LAN', 531], ['R03', '電話整端費', 533], ['X01', '避雷針（外）', 580],
     ['Y00', '発電機', 600], null, null, null];
   // 前の並び（a6 I03・a7 D00・a8〜a19・a20 予備）で保存した下書き・JSON を、新しい並びに置き換える。
   //   消した行（I03・D00）に金額や備考があれば、区分・名称・昇順と一緒に下の空欄（a19・a20）へ移して残す
@@ -27,6 +29,17 @@
       if (!['seki', 'sui', 'jA', 'note'].some((c) => old[`a${o}.${c}`])) return;
       const n = to(o);
       values[`a${n}.code`] = it[0]; values[`a${n}.name`] = it[1]; values[`a${n}.jun`] = it[2];
+    });
+    return true;
+  }
+  // 電気錠の区分 P12 → P13（2026-12-21 ユーザー指定）。区分は初めて開いたときに下書きへ書き込まれるので、
+  //   前に保存した下書き・ファイルで名称が「電気錠」・区分が「P12」の行を P13 に置き換える（手で別の区分にしたものはそのまま）
+  function migrateP13(values) {
+    if (values._p13 === 1) return false;
+    values._p13 = 1;
+    Object.keys(values).forEach((k) => {
+      const m = /^(a\d+)\.code$/.exec(k);
+      if (m && String(values[k]).trim() === 'P12' && String(values[`${m[1]}.name`] || '').trim() === '電気錠') values[k] = 'P13';
     });
     return true;
   }
@@ -82,6 +95,7 @@
   let migrated = false;
   const table = { type: 'custom', render: ({ h, field, values, setVal }) => {
     migrated = migrateA(values) || migrated;
+    migrated = migrateP13(values) || migrated;
     const money = (key) => field({ key, type: 'money' });
     const sumCell = (key, calc) => h('td', { class: 'jk-sum' }, field({ key, type: 'calc', calc })); // key：sum.<区分>.<列>（計算結果も保存される）
     const nameCell = (txt) => h('td', { class: 'jk-name' }, h('span', null, txt));
