@@ -32,12 +32,16 @@
     ['125', 'RE部'], ['130', 'CAD部'], ['140', '営業本部'], ['150', '工事管理部　直営'], ['155', '工事管理部'], ['160', '設計見積部'],
     ['161', '設計部'], ['162', '見積部'], ['170', '安全品質保証部'], ['180', '購買部'], ['200', '横浜支店'], ['300', '東関東支店'],
     ['400', '北関東支店'], ['500', '大阪支店'], ['600', '仙台支店'], ['700', '名古屋支店'], ['800', '福岡支店']];
+  // 件名が事業所の名前（本店・○○支店）か。内訳の件名に入れない・件名から工番を探すのに使わない（2026-12-21 ユーザー指定）
+  //   「本店」「横浜支店」などで始まる件名（「本店 打合せ」なども）。現場名に「支店」を含むもの（〇〇銀行△△支店 など）は対象外
+  const OFFICES = ['本店'].concat(DEPTS.map(([, n]) => n).filter((n) => /支店$/.test(n)));
+  const isOffice = (s) => OFFICES.some((o) => s === o || s.startsWith(o));
   // 集計に使う行の工番：工番が空の行は、件名が同じ行（工番のある行）の工番とみなす（2026-12-21 ユーザー指定。表には書き足さない）
   const kobanOf = (v) => {
     const bySubj = {};
     for (let r = 1; r <= DAYS * PER; r++) {
       const k = String(v[`d.${r}.koban`] || '').trim(), s = String(v[`d.${r}.subject`] || '').trim();
-      if (k && s && !(s in bySubj)) bySubj[s] = k;
+      if (k && s && !isOffice(s) && !(s in bySubj)) bySubj[s] = k; // 本店・○○支店は現場の件名ではないので、件名から工番を探すのに使わない
     }
     const out = [];
     for (let r = 1; r <= DAYS * PER; r++) {
@@ -134,7 +138,7 @@
         '内訳は日ごとの表から自動で集計します（この注意書きは印刷には出ません）。',
         '工番：表に出てくる工番を、出てくる順に 1〜3 行目へ入れます。4 つ目からは合計の行にだけ入ります（工番は手で入れ替えられます。消すと自動に戻ります）。',
         '工番が空の行：件名が工番のある行と同じなら、その工番で集計します。工番も件名からも分からない行は「（工番なし）」に入ります。',
-        '件名は同じ工番の行から自動で入ります（手で直せます）。その他を記入すると、交通費＝計−その他。',
+        '件名は同じ工番の行から自動で入ります（本店・○○支店は件名に使いません。手で直せます）。その他を記入すると、交通費＝計−その他。',
       ] },
       { type: 'grid', dense: true, rowH: 4.9, rows: [
         [{ label: '内訳', span: 2, rs: 6 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
@@ -142,7 +146,8 @@
           // 工番は表に出てくる順に自動（2026-12-21 ユーザー指定）。手で入れ直せる（消すと自動に戻る）
           { key: `uk${i}`, type: 'calc', editable: true, editText: true, align: 'center', fit: true, span: 3, calc: (n, v) => kobans(v)[i - 1] || '' },
           { key: `us${i}`, type: 'calc', align: 'left', editable: true, fit: true, span: 5,
-            calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; for (let r = 1; r <= DAYS * PER; r++) { if (String(v[`d.${r}.koban`] || '').trim() === kb && String(v[`d.${r}.subject`] || '').trim()) return String(v[`d.${r}.subject`]).trim(); } return ''; } },
+            // 件名は同じ工番の行の件名から（本店・○○支店のような事業所の名前は飛ばす。2026-12-21 ユーザー指定）
+            calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; const ko = kobanOf(v); for (let r = 1; r <= DAYS * PER; r++) { const s = String(v[`d.${r}.subject`] || '').trim(); if (ko[r] === kb && s && !isOffice(s)) return s; } return ''; } },
           { key: `ut${i}`, type: 'calc', span: 3, calc: (n, v) => { const s = sumOf(i, n, v); return s == null ? null : s - n(`uo${i}`); } },
           { key: `uo${i}`, type: 'money', span: 3 },
           { key: `ug${i}`, type: 'calc', span: 3, calc: (n, v) => sumOf(i, n, v) },
