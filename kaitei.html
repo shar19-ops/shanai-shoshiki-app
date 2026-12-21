@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1f3f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2026122114">
+<link rel="stylesheet" href="assets/app.css?v=2026122115">
 <style>
   /* 品質記録様式・標準の改訂履歴（forms/kaitei.js）。2026-12-21 ユーザー指定：
      帳票ごとに履歴を残す（一般帳票の改訂履歴タブのように古いものを消さない）。直近の改訂は上で一目で分かるように */
@@ -45,6 +45,12 @@
   .rev .d { white-space: nowrap; color: #555; }
   .rev.top .d { font-weight: 700; color: #2e7d5b; }
   .rev .s.none { color: #9aa1ad; }
+  /* 過去の改訂（押したときだけ広げる） */
+  .past-tg { font: inherit; font-size: 9pt; color: var(--accent); background: #eef1f6; border: 1px solid #c9d0dc; border-radius: 4px; padding: 0 8px; margin-top: 4px; cursor: pointer; }
+  .past-tg:hover { background: #e2e8f2; }
+  .past { display: none; margin-top: 4px; padding-top: 3px; border-top: 1px dashed #d5dbe5; }
+  .past.open { display: block; }
+  .past .rev .d, .past .rev .s { color: #666; }
   .empty { color: #777; padding: 12px; }
   @media (max-width: 560px) {
     .doc { padding: 14px 12px 18px; } .tb-title .app-sub { display: none; }
@@ -52,7 +58,8 @@
     table.kt td.c-sei, table.kt th.c-sei { display: none; }
   }
   @media print {
-    .toolbar, .search, .recent .more { display: none; }
+    .toolbar, .search, .recent .more, .past-tg { display: none; }
+    .past { display: block; } /* 印刷は過去の改訂もすべて出す */
     body { background: #fff; }
     .wrap { padding: 0; max-width: none; }
     .doc { padding: 0; }
@@ -70,12 +77,12 @@
   <h2>直近の改訂</h2>
   <div class="recent" id="recent"></div>
   <h2>帳票ごとの履歴</h2>
-  <input class="search" type="search" id="q" placeholder="帳票番号・帳票名・改訂の内容で絞り込み">
+  <input class="search" type="search" id="q" placeholder="帳票番号・帳票名・改訂日・改訂の内容で絞り込み">
   <div id="tbl"></div>
 </div>
 </div>
-<script src="forms/catalog.js?v=2026122114"></script>
-<script src="forms/kaitei.js?v=2026122114"></script>
+<script src="forms/catalog.js?v=2026122115"></script>
+<script src="forms/kaitei.js?v=2026122115"></script>
 <script>
   (function () {
     var K = window.KAITEI || {};
@@ -136,7 +143,7 @@
       var tb = el('tbody'), sec = '', n = 0;
       forms.forEach(function (c) {
         var k = K[c.id];
-        var text = c.no + c.title + k.revs.map(function (r) { return r.s; }).join('');
+        var text = c.no + c.title + k.revs.map(function (r) { return r.d + r.s; }).join(''); // 改訂日（26/12/14 など）でも絞り込める
         if (q && text.indexOf(q) < 0) return;
         var s = (c.no.match(/^本-[^-]+/) || [''])[0];
         if (s !== sec) { sec = s; var tr0 = el('tr', 'sec'); var td0 = el('td', null, s.replace(/^本-/, '') || 'その他'); td0.colSpan = 4; tr0.appendChild(td0); tb.appendChild(tr0); }
@@ -145,12 +152,27 @@
         tr.appendChild(el('td', 'c-t', c.title));
         tr.appendChild(el('td', 'c-sei', k.seitei ? k.seitei : ''));
         var c4 = el('td');
-        k.revs.forEach(function (r, i) {
-          var rv = el('div', 'rev' + (i === 0 ? ' top' : ''));
+        // 最新の改訂だけ出し、過去の改訂は「過去の改訂（N件）」を押したときだけ広げる（改訂が増えても表が伸びないように。2026-12-21 ユーザー指定）
+        //   絞り込みの文字が過去の改訂にだけ当たるときは、広げておく。印刷はすべて出す
+        function revEl(r, top) {
+          var rv = el('div', 'rev' + (top ? ' top' : ''));
           rv.appendChild(el('span', 'd', r.d));
           rv.appendChild(el('span', 's' + (r.s ? '' : ' none'), r.s || '—'));
-          c4.appendChild(rv);
-        });
+          return rv;
+        }
+        c4.appendChild(revEl(k.revs[0], true));
+        if (k.revs.length > 1) {
+          var past = el('div', 'past');
+          k.revs.slice(1).forEach(function (r) { past.appendChild(revEl(r, false)); });
+          var open = !!(q && k.revs.slice(1).some(function (r) { return (r.d + r.s).indexOf(q) >= 0; }));
+          var tg = el('button', 'past-tg');
+          tg.type = 'button';
+          var label = function () { tg.textContent = (open ? '▲ 過去の改訂を閉じる' : '▼ 過去の改訂（' + (k.revs.length - 1) + '件）'); past.classList.toggle('open', open); };
+          tg.onclick = function () { open = !open; label(); };
+          label();
+          c4.appendChild(tg);
+          c4.appendChild(past);
+        }
         tr.appendChild(c4);
         tb.appendChild(tr); n++;
       });
