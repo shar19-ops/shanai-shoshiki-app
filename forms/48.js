@@ -42,11 +42,11 @@
         [it('12', '備考（物件説明）', 'biko', { span: 24, placeholder: '漢字・30文字以内', maxlength: 30 })],
         '■ 入札結果',
         [name('13', '発注先', 'hachu'), it('14', '入札日時', 'nyuD', { type: 'date', span: 9 }), { key: 'nyuT', type: 'time', span: 3 }],
-        [it('14', '入札回数', 'kaisu', { unit: '回', span: 6, lw: 4 }), { label: '15. 入札業者数', key: 'gyoshaSu', unit: '社', span: 6, lw: 4, req: true }, it('15', '開札日時', 'kaiD', { type: 'date', span: 9 }), { key: 'kaiT', type: 'time', span: 3 }],
-        [name('16', '落札業者', 'rakusatsu'), { span: 12 }],
+        [it('14', '入札回数', 'kaisu', { unit: '回', span: 6, lw: 4 }), { label: '15. 入札業者数', key: 'gyoshaSu', unit: '社', span: 6, lw: 4, req: true }, it('16', '開札日時', 'kaiD', { type: 'date', span: 9 }), { key: 'kaiT', type: 'time', span: 3 }],
+        [name('17', '落札業者', 'rakusatsu'), { span: 12 }],
       ] },
       {
-        type: 'table', key: 'b', rows: 15, rowH: 6, title: '17. 入札業者・入札金額',
+        type: 'table', key: 'b', rows: 15, rowH: 6, title: '18. 入札業者・入札金額',
         columns: [
           { label: 'No', key: 'no', w: 5, rowNo: true },
           // 入札業者コードの列は削除（2026-12-21）、入札業者を 17 → 34 に広げる
