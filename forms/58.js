@@ -29,11 +29,13 @@ FORM_DEFS['58'] = {
   blocks: [
     // 宛先は大きく太く（埋もれて分かりにくいので。2026-12-08 ユーザー指定）。「殿」は付けない（2026-12-21 ユーザー指定）
     { type: 'para', text: '総務部長', style: 'font-size:13pt;font-weight:bold;letter-spacing:.15em;margin:1mm 0 2mm' },
-    { type: 'para', text: '次のとおり「代表者印（本店長）・会社印」の使用を届け出します。' },
+    // 「」内は帳票名に合わせる（2026-12-21 ユーザー指定）
+    { type: 'para', text: '次のとおり「本店長（本店印）」の使用を届け出します。' },
     // A4 にしたので行を高めに（手書きもしやすいように）
     { type: 'grid', lw: 4, rowH: 15, rows: [
       // 元は「本店長印・会社印」の使う方に〇 → 使う印にチェック（両方も可）
-      [{ label: '印　鑑', key: 'inkan', type: 'checks', options: ['本店長印', '会社印'], span: 24 }],
+      // 会社印の表示は「本店印」（2026-12-21 ユーザー指定）。値は '会社印' のまま（前に保存したファイルもチェックが残る）
+      [{ label: '印　鑑', key: 'inkan', type: 'checks', options: ['本店長印', '会社印'], labels: ['本店長印', '本店印'], span: 24 }],
       [{ label: '提出先', key: 'teishutsu', span: 24 }],
       [{ label: '件　名', key: 'subject', span: 24 }],
       [{ label: '書類名', key: 'shorui', type: 'textarea', plain: true, fitBox: true, h: 32, span: 24 }],
