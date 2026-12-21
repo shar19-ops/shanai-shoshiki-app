@@ -32,6 +32,14 @@
     ['125', 'RE部'], ['130', 'CAD部'], ['140', '営業本部'], ['150', '工事管理部　直営'], ['155', '工事管理部'], ['160', '設計見積部'],
     ['161', '設計部'], ['162', '見積部'], ['170', '安全品質保証部'], ['180', '購買部'], ['200', '横浜支店'], ['300', '東関東支店'],
     ['400', '北関東支店'], ['500', '大阪支店'], ['600', '仙台支店'], ['700', '名古屋支店'], ['800', '福岡支店']];
+  // 内訳（件名ごと）の i 行目の計：表の同じ工番の行の経費の合計。工番が空なら null（2026-12-21）
+  const sumOf = (i, n, v) => {
+    const kb = String(v[`uk${i}`] || '').trim();
+    if (!kb) return null;
+    let s = 0;
+    for (let r = 1; r <= DAYS * PER; r++) if (String(v[`d.${r}.koban`] || '').trim() === kb) s += n(`d.${r}.cost`);
+    return s;
+  };
   const deptCdOf = (name) => (DEPTS.find(([, n]) => n === name) || [])[0] || '';
   // 期間：2026年10月21日 〜 10月31日
   const period = (v) => {
@@ -72,8 +80,9 @@
         [{ key: 'kubun', type: 'select', options: ['予定', '実施'], default: '実施', align: 'center', span: 3 }, { label: '所　属', key: 'dept', type: 'select', options: DEPTS.map(([, n]) => n), span: 11, lw: 3 },
           { label: '氏　名', key: 'name', span: 10, lw: 3 }],
       ] },
+      // 日ごとの表の行の高さ 5.3 → 5mm（件名ごとの内訳を足して A4 1枚に収めるため。2026-12-21）
       {
-        type: 'table', key: 'd', rows: DAYS * PER, groupRows: PER, groupCopy: true, rowH: 5.3, headH: 6, dense: true,
+        type: 'table', key: 'd', rows: DAYS * PER, groupRows: PER, groupCopy: true, rowH: 5, headH: 6, dense: true,
         columns: [
           { label: '日', key: 'day', w: 3.5, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? String(d.getDate()) : ''; } },
           { label: '曜', key: 'dow', w: 3.5, grouped: true, rowCalc: (r, v) => { const d = dayOf(v, groupOf(r)); return d ? '日月火水木金土'[d.getDay()] : ''; } },
@@ -84,15 +93,26 @@
           { label: '経費', key: 'cost', w: 10.5, type: 'money' },
           { label: '費用明細', key: 'detail', w: 24, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく（2026-11-13）
         ],
-        foot: [[{ label: '', span: 4, lbl: false }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
+        // 注意書きは「計」の行の左の空き欄に（件名ごとの内訳を足して A4 1枚に収めるため。2026-12-21）
+        foot: [[{ label: '※ 日付・曜日は開始日から自動。内訳は工番ごとに集計', span: 4, lbl: false, cls: 'fnote' }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
       },
-      // 経費の内訳：その他を記入すると、交通費＝計−その他を自動で入れる
-      { type: 'row', items: [
-        { type: 'notes', items: ['※ 日付・曜日は、表題の下の開始日から自動で入ります。', '※ 内訳はその他を記入。交通費は「計 − その他」で自動。'] },
-        { type: 'grid', w: 45, rows: [
-          [{ label: '内訳', span: 4, rs: 2 }, { label: '交通費', key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - n('other'), unit: '円', span: 20, lw: 6 }],
-          [{ label: 'その他', key: 'other', type: 'money', unit: '円', span: 20, lw: 6 }],
-        ] },
+      // 経費の内訳（件名ごと3件＋合計。2026-12-21 ユーザー指定）
+      //   工番を入れると、日ごとの表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名は手で直せる）
+      //   その他を記入すると、交通費＝計−その他。合計の行：計は表全体の経費の計、その他は3件のその他の合計、交通費＝計−その他
+      { type: 'grid', dense: true, rowH: 4.9, rows: [
+        [{ label: '内訳', span: 2, rs: 5 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
+        ...[1, 2, 3].map((i) => [
+          { key: `uk${i}`, maxlength: 12, align: 'center', span: 3 },
+          { key: `us${i}`, type: 'calc', align: 'left', editable: true, fit: true, span: 5,
+            calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; for (let r = 1; r <= DAYS * PER; r++) { if (String(v[`d.${r}.koban`] || '').trim() === kb && String(v[`d.${r}.subject`] || '').trim()) return String(v[`d.${r}.subject`]).trim(); } return ''; } },
+          { key: `ut${i}`, type: 'calc', span: 3, calc: (n, v) => { const s = sumOf(i, n, v); return s == null ? null : s - n(`uo${i}`); } },
+          { key: `uo${i}`, type: 'money', span: 3 },
+          { key: `ug${i}`, type: 'calc', span: 3, calc: (n, v) => sumOf(i, n, v) },
+          { key: `ub${i}`, fit: true, span: 5 },
+        ]),
+        // 合計（前の「内訳」の 交通費・その他 と同じ項目名）
+        [{ label: '合　計', span: 8 }, { key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - (n('uo1') + n('uo2') + n('uo3')), span: 3 },
+          { key: 'other', type: 'calc', calc: (n) => n('uo1') + n('uo2') + n('uo3'), span: 3 }, { key: 'utotal', type: 'calc', calc: (n) => n('d.sum.cost'), span: 3 }, { label: '交通費＝計−その他', span: 5, cls: 'gnote' }],
       ] },
     ],
   };
