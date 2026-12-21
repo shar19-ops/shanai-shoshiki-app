@@ -713,6 +713,8 @@
   }
 
   function headerEl(d) {
+    const metaLeft = (d.meta || []).filter((m) => !m.under);
+    const metaUnder = (d.meta || []).filter((m) => m.under);
     return h('div', { class: 'f-header' },
       h('div', { class: 'f-head-left' },
         // iso：ISOの要求事項の表示（例：'【8.4.3】外部提供者に対する情報'）。番号の後ろに間を空けて置く（ユーザー指定）
@@ -723,12 +725,28 @@
             h('div', { class: 'title-side' }, d.titleSide.map(renderBlock)))
           : h('div', { class: 'f-title' }, d.title, d.subtitle ? h('span', { class: 'f-sub' }, d.subtitle) : null),
         // meta の right: true は押印欄側（右端）に寄せる。cls で見た目を追加（big：大きめの文字、newline：次の行に置く）
-        d.meta ? h('div', { class: 'f-meta' }, d.meta.map((m) => h('div', { class: 'm-item' + (m.right ? ' right' : '') + (m.cls ? ' ' + m.cls : '') },
-          h('span', { class: 'm-label' }, m.label),
-          h('span', { class: 'm-val', style: m.w ? `min-width:${m.w}mm` + ((m.cls || '').split(' ').includes('fixw') ? `;width:${m.w}mm` : '') : '' }, field(m))))) : null,
+        // under: true の項目は押印欄の下に置く（総-05。2026-12-21 ユーザー指定）
+        metaLeft.length ? h('div', { class: 'f-meta' }, metaLeft.map(metaItem)) : null,
         // headBlocks：タイトルの下（押印欄の左側の空き）に置く項目。下端を押印欄の下端にそろえる
         d.headBlocks ? h('div', { class: 'head-blocks' }, d.headBlocks.map(renderBlock)) : null),
-      stampsEl(d.stamps, d.stampClass, d));
+      metaUnder.length
+        ? h('div', { class: 'f-head-right' }, stampsEl(d.stamps, d.stampClass, d), h('div', { class: 'f-meta under' }, metaUnder.map(metaItem)))
+        : stampsEl(d.stamps, d.stampClass, d));
+  }
+  // meta の1項目。sub：同じ行の後ろに続ける入力欄（ラベルなし）。sub.showIf {key, is}：その項目がその値のときだけ出す
+  //   （総-05：事業所で本店を選んだときだけ部署を選ぶ。2026-12-21 ユーザー指定）
+  function metaItem(m) {
+    const val = (x) => h('span', { class: 'm-val', style: x.w ? `min-width:${x.w}mm` + ((m.cls || '').split(' ').includes('fixw') ? `;width:${x.w}mm` : '') : '' }, field(x));
+    const subs = (m.sub || []).map((s) => {
+      const el = val(s);
+      if (s.showIf) {
+        const upd = () => { el.style.display = values[s.showIf.key] === s.showIf.is ? '' : 'none'; };
+        calcs.push(upd); upd();
+      }
+      return el;
+    });
+    return h('div', { class: 'm-item' + (m.right ? ' right' : '') + (m.cls ? ' ' + m.cls : '') },
+      h('span', { class: 'm-label' }, m.label), val(m), ...subs);
   }
 
   // ---------- ブロック ----------

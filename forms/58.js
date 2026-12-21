@@ -18,9 +18,12 @@ FORM_DEFS['58'] = {
   meta: [
     // 3つの入力欄は同じ幅（fixw）にして、左右の端をそろえる
     { label: '提出日', key: 'date', type: 'date', w: 40, cls: 'fixw' },
-    { label: '事業所', key: 'office', type: 'select', options: ['本店', '横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 40, cls: 'fixw' },
-    // 見出しは「発行者」（提出日・事業所と同じ3文字で入力欄の位置をそろえる。2026-12-08 ユーザー指定）
-    { label: '発行者', key: 'issuer', w: 40, cls: 'fixw' },
+    // 事業所・発行者は押印欄の下（under。2026-12-21 ユーザー指定）
+    // 事業所は1つ目で本店・支店を選び、本店のときだけ2つ目で部署を選ぶ（sub.showIf）
+    { label: '事業所', key: 'office', type: 'select', options: ['本店', '横浜支店', '東関東支店', '北関東支店', '大阪支店', '仙台支店', '名古屋支店'], w: 28, cls: 'fixw', under: true,
+      sub: [{ key: 'dept', type: 'select', options: ['営業本部', '第1工事本部', '第2工事本部', 'RE部', '経理部', '見積部', '設計部', 'CAD部', '情報システム部', '安全品質保証部', '購買部', '総務部'], w: 38, showIf: { key: 'office', is: '本店' } }] },
+    // 見出しは「発行者」（事業所と同じ3文字で入力欄の位置をそろえる。2026-12-08 ユーザー指定）
+    { label: '発行者', key: 'issuer', w: 68, cls: 'fixw', under: true },
   ],
   stamps: [
     { boxes: ['承認印'] },
