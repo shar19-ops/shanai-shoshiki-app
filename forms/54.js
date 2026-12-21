@@ -32,13 +32,45 @@
     ['125', 'RE部'], ['130', 'CAD部'], ['140', '営業本部'], ['150', '工事管理部　直営'], ['155', '工事管理部'], ['160', '設計見積部'],
     ['161', '設計部'], ['162', '見積部'], ['170', '安全品質保証部'], ['180', '購買部'], ['200', '横浜支店'], ['300', '東関東支店'],
     ['400', '北関東支店'], ['500', '大阪支店'], ['600', '仙台支店'], ['700', '名古屋支店'], ['800', '福岡支店']];
-  // 内訳（件名ごと）の i 行目の計：表の同じ工番の行の経費の合計。工番が空なら null（2026-12-21）
+  // 件名が事業所の名前（本店・○○支店）か。内訳の件名に入れない・件名から工番を探すのに使わない（2026-12-21 ユーザー指定）
+  //   「本店」「横浜支店」などで始まる件名（「本店 打合せ」なども）。現場名に「支店」を含むもの（〇〇銀行△△支店 など）は対象外
+  const OFFICES = ['本店'].concat(DEPTS.map(([, n]) => n).filter((n) => /支店$/.test(n)));
+  const isOffice = (s) => OFFICES.some((o) => s === o || s.startsWith(o));
+  // 集計に使う行の工番：工番が空の行は、件名が同じ行（工番のある行）の工番とみなす（2026-12-21 ユーザー指定。表には書き足さない）
+  const kobanOf = (v) => {
+    const bySubj = {};
+    for (let r = 1; r <= DAYS * PER; r++) {
+      const k = String(v[`d.${r}.koban`] || '').trim(), s = String(v[`d.${r}.subject`] || '').trim();
+      if (k && s && !isOffice(s) && !(s in bySubj)) bySubj[s] = k; // 本店・○○支店は現場の件名ではないので、件名から工番を探すのに使わない
+    }
+    const out = [];
+    for (let r = 1; r <= DAYS * PER; r++) {
+      const k = String(v[`d.${r}.koban`] || '').trim(), s = String(v[`d.${r}.subject`] || '').trim();
+      out[r] = k || (s && bySubj[s]) || '';
+    }
+    return out;
+  };
+  // 内訳（件名ごと）の i 行目の計：表の同じ工番の行（件名で工番が分かる行も）の経費の合計。工番が空なら null（2026-12-21）
   const sumOf = (i, n, v) => {
     const kb = String(v[`uk${i}`] || '').trim();
     if (!kb) return null;
     let s = 0;
-    for (let r = 1; r <= DAYS * PER; r++) if (String(v[`d.${r}.koban`] || '').trim() === kb) s += n(`d.${r}.cost`);
+    const ko = kobanOf(v);
+    for (let r = 1; r <= DAYS * PER; r++) if (ko[r] === kb) s += n(`d.${r}.cost`);
     return s;
+  };
+  // 工番なしの行の経費の合計（日ごとの表で工番が空・件名からも工番が分からない、経費のある行）。なければ null（2026-12-21）
+  const sumNone = (n, v) => {
+    let s = 0, any = false;
+    const ko = kobanOf(v);
+    for (let r = 1; r <= DAYS * PER; r++) if (!ko[r] && String(v[`d.${r}.cost`] || '').trim()) { s += n(`d.${r}.cost`); any = true; }
+    return any ? s : null;
+  };
+  // 日ごとの表に出てくる工番（重複なし、出てくる順）。内訳の工番の自動入力に使う（2026-12-21）
+  const kobans = (v) => {
+    const out = [];
+    for (let r = 1; r <= DAYS * PER; r++) { const k = String(v[`d.${r}.koban`] || '').trim(); if (k && !out.includes(k)) out.push(k); }
+    return out;
   };
   const deptCdOf = (name) => (DEPTS.find(([, n]) => n === name) || [])[0] || '';
   // 期間：2026年10月21日 〜 10月31日
@@ -59,10 +91,12 @@
       const sei = String(v.name || '').trim().split(/[\s　]+/)[0] || (v._selfStamp && v._selfStamp.sei) || '';
       return ['日報', period(v), sei].filter(Boolean).join('_');
     },
-    // 表題の下：開始日（各月の1日・11日・21日から選ぶ）を大きめに、その下に期間
+    // 表題の下：開始日（各月の1日・11日・21日から選ぶ）を大きめに、その右に期間の終わりの日
     meta: [
-      { label: '', key: 'start', type: 'select', options: starts, placeholder: '　　　　年　　月　　日', cls: 'big noline', w: 50 },
-      { label: '期間', key: 'period', type: 'calc', align: 'left', calc: (n, v) => period(v), cls: 'newline', w: 60 },
+      { label: '', key: 'start', type: 'select', options: starts, placeholder: '　　　　年　　月　　日', cls: 'big noline fixw', w: 44 },
+      // 期間は開始日と同じ行に「〜 10月31日」（終わりの日だけ）。「2026年 10月 21日 〜 10月31日」と読める（内訳に工番なしの行を足して A4 1枚に収めるため。2026-12-21 ユーザー了承）
+      //   保存のファイル名の期間（fileBase）はこれまでどおり period(v)
+      { label: '', key: 'period', type: 'calc', align: 'left', calc: (n, v) => { const s = period(v); return s ? s.replace(/^.*〜/, '〜') : ''; }, cls: 'big noline near fixw', w: 32 },
     ],
     stamps: [{ boxes: ['承認', '確認', '確認', '発行者'] }],
     // 2026-12-07 ユーザー指定：営-01 と同じ仕組み。ツールバーの「件名の登録」で 件名（略称）・経費・費用明細 を登録し、
@@ -94,25 +128,37 @@
           { label: '費用明細', key: 'detail', w: 24, type: 'textarea', plain: true, lines: 1, fit2: true }, // 入りきらないときは2段に折り返して小さく（2026-11-13）
         ],
         // 注意書きは「計」の行の左の空き欄に（件名ごとの内訳を足して A4 1枚に収めるため。2026-12-21）
-        foot: [[{ label: '※ 日付・曜日は開始日から自動。内訳は工番ごとに集計', span: 4, lbl: false, cls: 'fnote' }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
+        foot: [[{ label: '※ 日付・曜日は開始日から自動。内訳は工番ごとに自動で集計', span: 4, lbl: false, cls: 'fnote' }, { label: '計' }, { sum: 'cost' }, { label: '', lbl: false }]],
       },
       // 経費の内訳（件名ごと3件＋合計。2026-12-21 ユーザー指定）
-      //   工番を入れると、日ごとの表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名は手で直せる）
-      //   その他を記入すると、交通費＝計−その他。合計の行：計は表全体の経費の計、その他は3件のその他の合計、交通費＝計−その他
+      //   工番は日ごとの表に出てくる順に自動で入る（手で入れ直せる）。工番ごとに表の同じ工番の行の経費を合計して「計」に、件名も表から自動で入れる（件名も手で直せる）
+      //   その他を記入すると、交通費＝計−その他。3件の下に工番なしの行。合計の行：計は表全体の経費の計、その他は3件＋工番なしのその他の合計、交通費＝計−その他
+      // 内訳の集計のしかた：画面だけに出す注意書き（印刷には出さない。2026-12-21 ユーザー指定）
+      { type: 'notes', cls: 'no-print screen-note', items: [
+        '内訳は日ごとの表から自動で集計します（この注意書きは印刷には出ません）。',
+        '工番：表に出てくる工番を、出てくる順に 1〜3 行目へ入れます。4 つ目からは合計の行にだけ入ります（工番は手で入れ替えられます。消すと自動に戻ります）。',
+        '工番が空の行：件名が工番のある行と同じなら、その工番で集計します。工番も件名からも分からない行は「（工番なし）」に入ります。',
+        '件名は同じ工番の行から自動で入ります（本店・○○支店は件名に使いません。手で直せます）。その他を記入すると、交通費＝計−その他。',
+      ] },
       { type: 'grid', dense: true, rowH: 4.9, rows: [
-        [{ label: '内訳', span: 2, rs: 5 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
+        [{ label: '内訳', span: 2, rs: 6 }, { label: '工　番', span: 3 }, { label: '件名（略称）', span: 5 }, { label: '交通費', span: 3 }, { label: 'その他', span: 3 }, { label: '計', span: 3 }, { label: '備　考', span: 5 }],
         ...[1, 2, 3].map((i) => [
-          { key: `uk${i}`, maxlength: 12, align: 'center', span: 3 },
+          // 工番は表に出てくる順に自動（2026-12-21 ユーザー指定）。手で入れ直せる（消すと自動に戻る）
+          { key: `uk${i}`, type: 'calc', editable: true, editText: true, align: 'center', fit: true, span: 3, calc: (n, v) => kobans(v)[i - 1] || '' },
           { key: `us${i}`, type: 'calc', align: 'left', editable: true, fit: true, span: 5,
-            calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; for (let r = 1; r <= DAYS * PER; r++) { if (String(v[`d.${r}.koban`] || '').trim() === kb && String(v[`d.${r}.subject`] || '').trim()) return String(v[`d.${r}.subject`]).trim(); } return ''; } },
+            // 件名は同じ工番の行の件名から（本店・○○支店のような事業所の名前は飛ばす。2026-12-21 ユーザー指定）
+            calc: (n, v) => { const kb = String(v[`uk${i}`] || '').trim(); if (!kb) return ''; const ko = kobanOf(v); for (let r = 1; r <= DAYS * PER; r++) { const s = String(v[`d.${r}.subject`] || '').trim(); if (ko[r] === kb && s && !isOffice(s)) return s; } return ''; } },
           { key: `ut${i}`, type: 'calc', span: 3, calc: (n, v) => { const s = sumOf(i, n, v); return s == null ? null : s - n(`uo${i}`); } },
           { key: `uo${i}`, type: 'money', span: 3 },
           { key: `ug${i}`, type: 'calc', span: 3, calc: (n, v) => sumOf(i, n, v) },
           { key: `ub${i}`, fit: true, span: 5 },
         ]),
-        // 合計（前の「内訳」の 交通費・その他 と同じ項目名）
-        [{ label: '合　計', span: 8 }, { key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - (n('uo1') + n('uo2') + n('uo3')), span: 3 },
-          { key: 'other', type: 'calc', calc: (n) => n('uo1') + n('uo2') + n('uo3'), span: 3 }, { key: 'utotal', type: 'calc', calc: (n) => n('d.sum.cost'), span: 3 }, { label: '交通費＝計−その他', span: 5, cls: 'gnote' }],
+        // 工番なし：日ごとの表で工番を書かなかった行の経費の合計（2026-12-21 ユーザー指定）。経費がなければ空
+        [{ label: '（工番なし）', span: 8 }, { key: 'ut0', type: 'calc', span: 3, calc: (n, v) => { const s = sumNone(n, v); return s == null ? null : s - n('uo0'); } },
+          { key: 'uo0', type: 'money', span: 3 }, { key: 'ug0', type: 'calc', span: 3, calc: (n, v) => sumNone(n, v) }, { key: 'ub0', fit: true, span: 5 }],
+        // 合計（前の「内訳」の 交通費・その他 と同じ項目名）。その他は工番なしの行も足す
+        [{ label: '合　計', span: 8 }, { key: 'kotsu', type: 'calc', calc: (n) => n('d.sum.cost') - (n('uo1') + n('uo2') + n('uo3') + n('uo0')), span: 3 },
+          { key: 'other', type: 'calc', calc: (n) => n('uo1') + n('uo2') + n('uo3') + n('uo0'), span: 3 }, { key: 'utotal', type: 'calc', calc: (n) => n('d.sum.cost'), span: 3 }, { label: '交通費＝計−その他', span: 5, cls: 'gnote' }],
       ] },
     ],
   };
