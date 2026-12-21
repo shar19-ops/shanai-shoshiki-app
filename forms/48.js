@@ -17,19 +17,67 @@
     for (let r = 1; r <= 15; r++) move(`b.${r}.code`, `b.${r}.name`);
   }
 
+  // 01.物件名称の入力から 02.物件略称(ｶﾀｶﾅ) を自動入力（工-04 forms/22.js の bindKana と同じ作り。2026-12-21 ユーザー指定）
+  // IMEで変換確定前のかな（compositionupdate）を捕まえて全角カタカナにし、02へ追記する。英数字はそのまま追記。
+  // 01の末尾を消すと対応する分を02からも消す。02を手で直した後は、02には触れない。
+  const isKana = (t) => /^[぀-ゟ゠-ヿー]*$/.test(t || '');
+  const isAlnum = (t) => /^[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]+$/.test(t || '');
+  const toKatakana = (t) => String(t ?? '').replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+  function bindKana({ inputs, setVal }) {
+    const kanji = inputs.name, kana = inputs.kana;
+    if (!kanji || !kana) return;
+    let composing = '';
+    let auto = kana.value || '';
+    let segments = []; // { kanjiLen, kana }
+    let tracked = kanji.value.length;
+    const intact = () => kana.value === auto;
+    const apply = () => { kana.value = auto; setVal('kana', auto); };
+    const push = (len, k) => { segments.push({ kanjiLen: len, kana: k }); tracked += len; auto += k; apply(); };
+    const trim = (newLen) => {
+      if (!intact()) { tracked = newLen; segments = []; return; }
+      while (segments.length && tracked > newLen) {
+        const seg = segments.pop();
+        tracked -= seg.kanjiLen;
+        auto = auto.slice(0, auto.length - seg.kana.length);
+      }
+      tracked = Math.min(tracked, newLen);
+      apply();
+    };
+    kanji.addEventListener('compositionstart', () => { composing = ''; });
+    kanji.addEventListener('compositionupdate', (e) => { if (isKana(e.data)) composing = e.data; });
+    kanji.addEventListener('compositionend', () => {
+      if (!composing || !intact()) return;
+      const added = kanji.value.length - tracked;
+      if (added > 0) push(added, toKatakana(composing));
+    });
+    kanji.addEventListener('input', (e) => {
+      const newLen = kanji.value.length;
+      if (newLen === 0) {
+        segments = []; tracked = 0;
+        if (intact()) { auto = ''; apply(); }
+        return;
+      }
+      if (e.isComposing) return; // 変換中はcompositionendで処理
+      if (newLen < tracked) { trim(newLen); return; }
+      // 英数字の追記だけ02へ反映。貼り付け・途中への挿入などは追跡をやめる
+      if (!e.data || !isAlnum(e.data) || newLen !== tracked + e.data.length || !intact()) { tracked = newLen; segments = []; return; }
+      push(e.data.length, e.data);
+    });
+  }
+
   FORM_DEFS['48'] = {
     code: '営-04', hokan: '営業部', title: '入札結果報告書',
     selfStamp: '発行者', // 本人欄（デート印を押す欄）
     meta: [{ label: '報告日', key: 'date', type: 'date' }],
     // 下部の登録済検印の欄は削除（2026-12-21 ユーザー指定）
     stamps: [{ boxes: ['社長', '本店長', '確認', '確認', '発行者'] }],
-    setup: migrateCd,
+    setup: (ctx) => { migrateCd(ctx); bindKana(ctx); },
     blocks: [
       // 2026-12-21 ユーザー指定：02 の文字数制限なし、03 の完成年月を「〜」に寄せる（03 の cls e04-kouki）、施工地区を削除して番号を詰める
       { type: 'grid', dense: true, lalign: 'left', lw: 5, rows: [
         [{ label: '営業事業所', key: 'office', type: 'select', options: LISTS.officeCodes, span: 10 }, { label: '見積コード', key: 'mitsuCd', span: 14, lw: 4, placeholder: '物件情報登録済みの場合のみ記入' }],
         [it('01', '物件名称', 'name', { span: 24, placeholder: '30文字以内', maxlength: 30 })],
-        [it('02', '物件略称(ｶﾀｶﾅ)', 'kana', { span: 24 })],
+        [it('02', '物件略称(ｶﾀｶﾅ)', 'kana', { span: 24, placeholder: '01の入力から自動で入ります（変換が不完全な場合は修正してください）' })],
         [it('03', '予想工期', 'kFrom', { key2: 'kTo', type: 'daterange', span: 24, cls: 'e04-kouki' })],
         [it('04', '工事場所', 'place', { span: 24, placeholder: '漢字・30文字以内' })],
         [name('05', '施主', 'seshu'), name('06', '設計事務所', 'sekkei')],
