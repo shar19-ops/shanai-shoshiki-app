@@ -24,9 +24,11 @@ FORM_DEFS['58'] = {
   ],
   stamps: [
     { boxes: ['承認印'] },
-    { label: '発行者', boxes: ['支店長印', '部・課長', '発行者'] },
+    // 支店長印 → 確認（押印部に本部長・支店長・RE部長を薄く）、部・課長 → 確認（2026-12-21 ユーザー指定）
+    { label: '発行者', boxes: ['確認\n本部長\n支店長\nRE部長', '確認', '発行者'] },
   ],
-  bottomStamps: [{ label: '総務部', boxes: ['部長', '処理', '受付'] }],
+  // 総務部の欄は取扱者の1マスだけ（2026-12-21 ユーザー指定。前は部長・処理・受付）
+  bottomStamps: [{ label: '総務部', boxes: ['取扱者'] }],
   blocks: [
     // 宛先は大きく太く（埋もれて分かりにくいので。2026-12-08 ユーザー指定）。「殿」は付けない（2026-12-21 ユーザー指定）
     { type: 'para', text: '総務部長', style: 'font-size:13pt;font-weight:bold;letter-spacing:.15em;margin:1mm 0 2mm' },
