@@ -21,7 +21,7 @@
     code: '営-04', hokan: '営業部', title: '入札結果報告書',
     selfStamp: '発行者', // 本人欄（デート印を押す欄）
     meta: [{ label: '報告日', key: 'date', type: 'date' }],
-    bottomStamps: ['登録済検印'], // 下部（フッターの上）に置く押印欄
+    // 下部の登録済検印の欄は削除（2026-12-21 ユーザー指定）
     stamps: [{ boxes: ['社長', '本店長', '確認', '確認', '発行者'] }],
     setup: migrateCd,
     blocks: [
