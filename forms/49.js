@@ -10,8 +10,8 @@
   const A = [['C01', '配分電盤', 310], ['C02', '各戸盤', 320], ['C03', '高圧開閉器', 325], ['C04', '既製盤', 326],
     ['I02', 'トップランナー変圧器', 338, '2014新基準'], ['D07', 'LED照明', 366],
     ['J00', '自動火災報知器', 370], ['N00', '車路管制', 410], ['P00', '放送', 420], ['P01', 'インターホン', 430], ['P07', 'ITV', 490],
-    // 電気錠の区分 P12 → P13（2026-12-21 ユーザー指定。前の下書き・ファイルは migrateP13 で置き換え）
-    ['P13', '電気錠', 514],
+    // 電気錠の区分は P12（2026-12-21 に P13 にしたが、2026-12-23 ユーザー指定で P12 に戻した。P13 の下書き・ファイルは migrateP12 で戻す）
+    ['P12', '電気錠', 514],
     ['Q00', 'テレビ共同聴視', 520], ['R01', 'LAN', 531], ['R03', '電話整端費', 533], ['X01', '避雷針（外）', 580],
     ['Y00', '発電機', 600], null, null, null];
   // 前の並び（a6 I03・a7 D00・a8〜a19・a20 予備）で保存した下書き・JSON を、新しい並びに置き換える。
@@ -32,14 +32,15 @@
     });
     return true;
   }
-  // 電気錠の区分 P12 → P13（2026-12-21 ユーザー指定）。区分は初めて開いたときに下書きへ書き込まれるので、
-  //   前に保存した下書き・ファイルで名称が「電気錠」・区分が「P12」の行を P13 に置き換える（手で別の区分にしたものはそのまま）
-  function migrateP13(values) {
-    if (values._p13 === 1) return false;
-    values._p13 = 1;
+  // 電気錠の区分を P12 に戻す（2026-12-23 ユーザー指定。2026-12-21 の P13 は誤り）。区分は初めて開いたときに下書きへ書き込まれるので、
+  //   12-21 からの版で保存した下書き・ファイルで名称が「電気錠」・区分が「P13」の行を P12 に戻す（手で別の区分にしたものはそのまま）
+  function migrateP12(values) {
+    if (values._p12 === 1) return false;
+    values._p12 = 1;
+    delete values._p13;
     Object.keys(values).forEach((k) => {
       const m = /^(a\d+)\.code$/.exec(k);
-      if (m && String(values[k]).trim() === 'P12' && String(values[`${m[1]}.name`] || '').trim() === '電気錠') values[k] = 'P13';
+      if (m && String(values[k]).trim() === 'P13' && String(values[`${m[1]}.name`] || '').trim() === '電気錠') values[k] = 'P12';
     });
     return true;
   }
@@ -95,7 +96,7 @@
   let migrated = false;
   const table = { type: 'custom', render: ({ h, field, values, setVal }) => {
     migrated = migrateA(values) || migrated;
-    migrated = migrateP13(values) || migrated;
+    migrated = migrateP12(values) || migrated;
     const money = (key) => field({ key, type: 'money' });
     const sumCell = (key, calc) => h('td', { class: 'jk-sum' }, field({ key, type: 'calc', calc })); // key：sum.<区分>.<列>（計算結果も保存される）
     const nameCell = (txt) => h('td', { class: 'jk-name' }, h('span', null, txt));
