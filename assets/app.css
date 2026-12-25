@@ -129,15 +129,17 @@ body {
 .sheet.landscape .stamps { max-width: 200mm; }
 /* stampClass: 'stack' … 押印欄のグループを必ず上下に並べる */
 .stamps.stack { flex-direction: column; align-items: flex-end; }
-.stamp-group { display: flex; border: 1.2px solid var(--line); }
+.stamp-group { display: flex; flex: none; border: 1.2px solid var(--line); }
+/* 縦書きの見出しは幅を決め打ち（中身から幅を決めると、Edge などの印刷で枠が右へ広がり、見出しの行との間にすき間が出た。2026-12-25） */
 .stamp-group .sg-label {
   writing-mode: vertical-rl; text-orientation: upright;
   font-size: 8pt; letter-spacing: .15em;
   background: var(--label-bg);
   border-right: 1px solid var(--line);
-  padding: 1mm .8mm; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: none; width: 4.5mm; overflow: hidden;
+  padding: 1mm 0; display: flex; align-items: center; justify-content: center;
 }
-.stamp-box { width: 20mm; display: flex; flex-direction: column; }
+.stamp-box { width: 20mm; flex: none; display: flex; flex-direction: column; }
 .stamp-box + .stamp-box { border-left: 1px solid var(--line); }
 .stamp-box .sb-label {
   height: 5mm; line-height: 5mm; text-align: center;
