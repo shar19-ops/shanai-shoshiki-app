@@ -23,7 +23,9 @@
         type: 'table', key: 'items', rows: 20, rowH: 8.6,
         columns: [
           { label: 'No.', key: 'no', w: 6, head: (r) => MARU[r - 1] },
-          { label: '契約条件確認事項', key: 'item', w: 44, align: 'left', head: (r) => ITEMS[r - 1] ?? null },
+          // 前は ITEMS を固定の文字で出していた → 入力欄にして ITEMS を初期値に（消す・書き換える・追記するのは自由。2026-12-25 ユーザー指定）
+          // 長いときは1行のまま小さく、入らなければ2段に（fit2）
+          { label: '契約条件確認事項', key: 'item', w: 44, align: 'left', type: 'textarea', plain: true, lines: 1, fit2: true, default: (r) => ITEMS[r - 1] },
           { label: '取引先', key: 'client', w: 9, type: 'select', options: YN, align: 'center' },
           { label: '雄電社', key: 'yuden', w: 9, type: 'select', options: YN, align: 'center' },
           { label: '備　考', key: 'note', w: 32 },
