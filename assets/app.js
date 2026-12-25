@@ -895,6 +895,8 @@
         if (headText != null) return h('td', { class: 'txt', style: `text-align:${c.align || 'center'}` + (b.rowH ? `;height:${b.rowH}mm` : '') }, headText);
         const f = { ...c, key };
         if (typeof c.placeholder === 'function') f.placeholder = c.placeholder(r) || ''; // 行ごとの案内（般-56 の摘要の注記）
+        // 行ごとの初期値（営-03 の契約条件確認事項。消す・書き換えるのは自由。2026-12-25）
+        if (typeof c.default === 'function') f.default = c.default(r) ?? null;
         if (c.calc) f.calc = (n) => c.calc((k) => n(`${b.key}.${r}.${k}`));
         if (c.rowCalc) { f.type = 'calc'; f.calc = (n, v) => c.rowCalc(r, v); }
         if (c.rowAuto) f.auto = (v) => c.rowAuto(r, v); // mark の自動判定（行ごと）
